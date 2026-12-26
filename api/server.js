@@ -266,6 +266,19 @@ app.get('/api/news/:id', async (req, res) => {
   }
 });
 
+// GET /api/ads — lista anúncios do Mural da Ágora
+app.get('/api/ads', async (_req, res) => {
+  try {
+    const rows = await queryAll(
+      'SELECT id, title, category, price, description, author, created_at FROM ads ORDER BY id DESC LIMIT 50'
+    );
+    return res.json({ ads: rows || [] });
+  } catch (err) {
+    console.error('[GET /api/ads]', err);
+    return res.status(500).json({ error: 'Erro ao carregar anúncios.' });
+  }
+});
+
 // GET /api/shop — preços ajustados pela inflação atual
 app.get('/api/shop', async (_req, res) => {
   try {
@@ -315,6 +328,45 @@ app.get('/api/leaderboard', async (_req, res) => {
 // GET /api/me (protegida)
 app.get('/api/me', authMiddleware, (req, res) => {
   return res.json({ user: req.user, ...CURRENCY_META });
+});
+
+// POST /api/ads — publica novo anúncio no Mural da Ágora
+app.post('/api/ads', authMiddleware, async (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim();
+    const category = String(req.body?.category || 'Serviços / Outros').trim();
+    const description = String(req.body?.description || '').trim();
+    const rawPrice = req.body?.price;
+    const price = rawPrice === null || rawPrice === '' || rawPrice === undefined ? null : Number(rawPrice);
+    const author = req.user.username;
+
+    if (!title || !description) {
+      return res.status(400).json({ error: 'Título e descrição são obrigatórios.' });
+    }
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
+      return res.status(400).json({ error: 'Preço inválido.' });
+    }
+
+    const insert = await execute(
+      'INSERT INTO ads (title, category, price, description, author) VALUES (?, ?, ?, ?, ?)',
+      [title.slice(0, 60), category.slice(0, 60), price, description.slice(0, 200), author]
+    );
+
+    return res.status(201).json({
+      ok: true,
+      ad: {
+        id: Number(insert.lastInsertRowid),
+        title: title.slice(0, 60),
+        category: category.slice(0, 60),
+        price,
+        description: description.slice(0, 200),
+        author,
+      },
+    });
+  } catch (err) {
+    console.error('[POST /api/ads]', err);
+    return res.status(500).json({ error: 'Erro ao publicar anúncio.' });
+  }
 });
 
 // Transação atômica de transferência com imposto imperial (tax_rate)

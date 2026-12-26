@@ -70,6 +70,7 @@
   const modalClose = document.getElementById('modal-close');
 
   let currentUsername = '';
+  let currentModalAction = null;
 
   /**
    * Utilitário seguro para criação de elementos DOM (evita XSS).
@@ -1360,6 +1361,7 @@
     const config = ACTIONS[actionKey];
     if (!config) return;
 
+    currentModalAction = actionKey;
     modalKicker.textContent = config.kicker;
     modalTitle.textContent = config.title;
     modalBody.replaceChildren();
@@ -1368,13 +1370,14 @@
 
     modalBackdrop.classList.add('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'false');
-    modalClose.focus();
+    if (modalClose) modalClose.focus();
   }
 
   function closeModal() {
     if (!modalBackdrop.classList.contains('is-open')) return;
     modalBackdrop.classList.remove('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'true');
+    currentModalAction = null;
     clearFeedback();
   }
 
@@ -1386,10 +1389,23 @@
   }
 
   actionButtons.forEach((btn) => {
-    btn.addEventListener('click', () => openActionModal(btn.dataset.action));
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.action;
+      const isOpen = modalBackdrop.classList.contains('is-open');
+
+      if (isOpen && currentModalAction === action) {
+        closeModal();
+        return;
+      }
+
+      openActionModal(action);
+    });
   });
 
-  modalClose.addEventListener('click', closeModal);
+  if (modalClose) {
+    modalClose.addEventListener('click', closeModal);
+  }
+
   modalBackdrop.addEventListener('click', (event) => {
     if (event.target === modalBackdrop) closeModal();
   });
@@ -1412,25 +1428,6 @@
     navigateWithFade('./index.html');
   });
 
-  async function init() {
-    if (!getToken()) {
-      clearSessionAndRedirect();
-      return;
-    }
-
-    currentUsername = getUsuarioLogado();
-    updateUserUI(currentUsername || '...');
-
-    try {
-      const info = await getSaldo();
-      updateBalanceUI(info.saldo);
-    } catch (err) {
-      if (err.status === 401) return;
-      balanceEl.textContent = `Saldo: ${CURRENCY.symbol} erro ao carregar`;
-    }
-  }
-
-// 1. Declara a função aqui (antes do init)
   async function loadHomeNews() {
     const wrap = document.getElementById('home-news-list');
     if (!wrap) return;
@@ -1478,7 +1475,6 @@
     currentUsername = getUsuarioLogado();
     updateUserUI(currentUsername || '...');
 
-    // 2. Chama a função aqui (dentro do init)
     loadHomeNews();
 
     try {
@@ -1489,6 +1485,6 @@
       balanceEl.textContent = `Saldo: ${CURRENCY.symbol} erro ao carregar`;
     }
   }
-  
-init();
+
+  init();
 })();

@@ -16,8 +16,6 @@
     symbol: 'Dρ',
   };
 
-  const BG_FALLBACK = { width: 2688, height: 1512 };
-
   const AVAILABLE_OWNERS = new Set([
     '',
     'Tesouro Espartano',
@@ -57,10 +55,9 @@
     ],
   };
 
-  const bgImage = document.getElementById('bg-image');
   const loggedUserEl = document.getElementById('logged-user');
   const balanceEl = document.getElementById('user-balance');
-  const actionButtons = document.querySelectorAll('.hotspot-btn[data-action]');
+  const actionButtons = document.querySelectorAll('.menu-btn[data-action], .hotspot-btn[data-action]');
   const btnLogout = document.getElementById('btn-logout');
   const btnMap = document.getElementById('btn-map');
   const btnAdmin = document.getElementById('btn-admin');
@@ -73,26 +70,6 @@
   const modalClose = document.getElementById('modal-close');
 
   let currentUsername = '';
-
-  // Sincroniza o overlay exatamente sobre a área renderizada de atm-menu.jpg (object-fit: cover)
-  function syncOverlayGeometry() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const iw = bgImage.naturalWidth || BG_FALLBACK.width;
-    const ih = bgImage.naturalHeight || BG_FALLBACK.height;
-
-    const scale = Math.max(vw / iw, vh / ih);
-    const renderedW = iw * scale;
-    const renderedH = ih * scale;
-    const offsetX = (vw - renderedW) / 2;
-    const offsetY = (vh - renderedH) / 2;
-
-    const root = document.documentElement.style;
-    root.setProperty('--img-left', `${offsetX}px`);
-    root.setProperty('--img-top', `${offsetY}px`);
-    root.setProperty('--img-w', `${renderedW}px`);
-    root.setProperty('--img-h', `${renderedH}px`);
-  }
 
   /**
    * Utilitário seguro para criação de elementos DOM (evita XSS).
@@ -977,13 +954,6 @@
     localStorage.removeItem(STORAGE_KEYS.username);
     navigateWithFade('./index.html');
   });
-
-  window.addEventListener('resize', syncOverlayGeometry);
-  if (bgImage.complete) {
-    syncOverlayGeometry();
-  } else {
-    bgImage.addEventListener('load', syncOverlayGeometry);
-  }
 
   async function init() {
     if (!getToken()) {

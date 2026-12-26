@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clareiras — Tesouro Monetário Espartano</title>
+  <link rel="stylesheet" href="./mapa.css">
+</head>
+<body>
+  <!-- Viewport do mapa com pan e zoom via CSS transform -->
+  <main class="map-viewport" id="map-viewport" aria-label="Mapa das Clareiras do Império Espartano">
+    <div class="map-stage" id="map-stage">
+      <img
+        src="./assets/mapa.jpg"
+        alt="Mapa das Clareiras do Império Espartano"
+        class="map-image"
+        id="map-image"
+        draggable="false"
+      >
+      <div class="markers-layer" id="markers-layer"></div>
+    </div>
+  </main>
+
+  <!-- Barra superior fixa -->
+  <header class="hud-top">
+    <div class="brand-chip">
+      <span class="brand-mark" aria-hidden="true">&Lambda;</span>
+      <div>
+        <h1>Clareiras</h1>
+        <p>Fazendas &amp; Terras Raras</p>
+      </div>
+    </div>
+
+    <nav class="legend-filters" aria-label="Filtrar marcadores">
+      <button type="button" class="filter-chip is-active" data-filter="casas">
+        <span class="dot dot--casa" aria-hidden="true"></span>
+        <span>Casas (1–39)</span>
+      </button>
+      <button type="button" class="filter-chip is-active" data-filter="fazendas">
+        <span class="dot dot--fazenda" aria-hidden="true"></span>
+        <span>Fazendas (1–9)</span>
+      </button>
+      <button type="button" class="filter-chip is-active" data-filter="lotes">
+        <span class="dot dot--lote" aria-hidden="true"></span>
+        <span>Lotes Minerais (1–11)</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Controles fixos de canto -->
+  <a href="./menu.html" class="back-btn" id="btn-back">
+    <span aria-hidden="true">&larr;</span>
+    <span>Voltar para o Terminal</span>
+  </a>
+
+  <div class="zoom-controls" aria-label="Controles de zoom">
+    <button type="button" class="zoom-btn" id="zoom-in" aria-label="Aumentar zoom">+</button>
+    <button type="button" class="zoom-btn" id="zoom-out" aria-label="Diminuir zoom">&minus;</button>
+    <button type="button" class="zoom-btn zoom-btn--reset" id="zoom-reset" aria-label="Centralizar mapa">&#10227;</button>
+  </div>
+
+  <!-- Card lateral de detalhes -->
+  <aside class="detail-card" id="detail-card" aria-hidden="true" aria-label="Detalhes do marcador selecionado">
+    <button type="button" class="card-close" id="card-close" aria-label="Fechar detalhes">&times;</button>
+    <p class="card-kicker" id="card-kicker">Selecione um marcador</p>
+    <h2 class="card-title" id="card-title">—</h2>
+
+    <div class="card-details" id="card-details"></div>
+
+    <button type="button" class="card-action" id="btn-acquire">
+      Adquirir / Alugar
+    </button>
+
+    <p class="card-status" id="card-status" role="status" aria-live="polite"></p>
+  </aside>
+
+  <div class="map-toast" id="map-toast" role="status" aria-live="polite"></div>
+
+  <script src="./mapa.js"></script>
+</body>
+</html>

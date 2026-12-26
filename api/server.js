@@ -1,0 +1,817 @@
+'use strict';
+
+const express = require('express');
+const cors = require('cors');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const {
+  db,
+  TREASURY_USERNAME,
+  AVAILABLE_OWNERS,
+  getSettingNumber,
+  getSettingsMap,
+} = require('./db');
+
+const PORT = Number(process.env.PORT) || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || 'tme-dev-secret-local-change-in-production';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+const CURRENCY_META = { moeda: 'dracma-real', simbolo: 'Dρ' };
+const VALID_CATEGORIES = new Set(['casa', 'fazenda', 'lote']);
+const MAX_IMAGE_LENGTH = 3_500_000;
+
+if (!process.env.JWT_SECRET) {
+  console.warn('[AVISO] JWT_SECRET não definido — usando fallback local apenas para desenvolvimento.');
+}
+
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: '5mb' }));
+
+function publicUser(row) {
+  return {
+    id: row.id,
+    username: row.username,
+    balance: Number(row.balance) || 0,
+    role: row.role,
+  };
+}
+
+function signToken(user) {
+  return jwt.sign(
+    { sub: user.id, username: user.username, role: user.role },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
+  );
+}
+
+function parseAmount(raw) {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  const rounded = Math.round(num * 100) / 100;
+  return rounded > 0 ? rounded : null;
+}
+
+function sanitizeImageUrl(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return '';
+  if (value.length > MAX_IMAGE_LENGTH) {
+    throw httpError(400, 'Imagem muito grande. Use uma imagem menor ou URL externa.');
+  }
+  const isHttp = /^https?:\/\//i.test(value);
+  const isRelative = /^\.?\/[a-zA-Z0-9_\-./]+$/.test(value);
+  const isBase64Img = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(value);
+  if (!isHttp && !isRelative && !isBase64Img) {
+    throw httpError(400, 'Formato de imagem inválido (use URL http/https, caminho relativo ou base64 de imagem).');
+  }
+  return value;
+}
+
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+// Middleware JWT
+function authMiddleware(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token Bearer ausente.' });
+  }
+
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return res.status(401).json({ error: 'Token inválido.' });
+  }
+
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    const user = db
+      .prepare('SELECT id, username, balance, role FROM users WHERE id = ?')
+      .get(payload.sub);
+
+    if (!user || user.role === 'tesouro') {
+      return res.status(401).json({ error: 'Sessão inválida.' });
+    }
+
+    req.user = publicUser(user);
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Token expirado ou inválido.' });
+  }
+}
+
+// Middleware exclusivo de Admin
+function adminMiddleware(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Acesso restrito a administradores do Império Espartano.' });
+  }
+  return next();
+}
+
+// Health check público (útil para Render)
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, service: 'tesouro-monetario-espartano', ...CURRENCY_META });
+});
+
+// ==================== AUTENTICAÇÃO ====================
+
+// POST /api/register
+app.post('/api/register', async (req, res) => {
+  try {
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (username.length < 3 || username.length > 32) {
+      return res.status(400).json({ error: 'Usuário deve ter entre 3 e 32 caracteres.' });
+    }
+    if (username.startsWith('@') || username.toLowerCase() === TREASURY_USERNAME.toLowerCase()) {
+      return res.status(400).json({ error: 'Nome de usuário reservado.' });
+    }
+    if (password.length < 4 || password.length > 128) {
+      return res.status(400).json({ error: 'Senha deve ter entre 4 e 128 caracteres.' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    // Se ainda não houver nenhum admin, o primeiro usuário registrado recebe role = 'admin'
+    const hasAdmin = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
+    const assignedRole = hasAdmin ? 'cidadao' : 'admin';
+
+    const info = db
+      .prepare('INSERT INTO users (username, password_hash, balance, role) VALUES (?, ?, 0, ?)')
+      .run(username, passwordHash, assignedRole);
+
+    const user = publicUser(
+      db.prepare('SELECT id, username, balance, role FROM users WHERE id = ?').get(info.lastInsertRowid)
+    );
+    const token = signToken(user);
+
+    return res.status(201).json({ token, user, ...CURRENCY_META });
+  } catch (err) {
+    if (err && err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      return res.status(409).json({ error: 'Este guerreiro já está registrado.' });
+    }
+    console.error('[POST /api/register]', err);
+    return res.status(500).json({ error: 'Erro interno ao registrar conta.' });
+  }
+});
+
+// POST /api/login
+app.post('/api/login', async (req, res) => {
+  try {
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Informe usuário e senha.' });
+    }
+
+    const row = db
+      .prepare('SELECT id, username, password_hash, balance, role FROM users WHERE username = ?')
+      .get(username);
+
+    if (!row || row.role === 'tesouro') {
+      return res.status(401).json({ error: 'Credenciais inválidas.' });
+    }
+
+    const valid = await bcrypt.compare(password, row.password_hash);
+    if (!valid) {
+      return res.status(401).json({ error: 'Credenciais inválidas.' });
+    }
+
+    const user = publicUser(row);
+    const token = signToken(user);
+
+    return res.json({ token, user, ...CURRENCY_META });
+  } catch (err) {
+    console.error('[POST /api/login]', err);
+    return res.status(500).json({ error: 'Erro interno ao autenticar.' });
+  }
+});
+
+// ==================== ROTAS PÚBLICAS / INFORMAÇÃO ====================
+
+// GET /api/settings
+app.get('/api/settings', (_req, res) => {
+  try {
+    return res.json({ ...getSettingsMap(), ...CURRENCY_META });
+  } catch (err) {
+    console.error('[GET /api/settings]', err);
+    return res.status(500).json({ error: 'Erro ao consultar configurações.' });
+  }
+});
+
+// GET /api/news
+app.get('/api/news', (req, res) => {
+  try {
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isInteger(rawLimit) ? Math.max(1, Math.min(100, rawLimit)) : 50;
+    const rows = db
+      .prepare(
+        'SELECT id, title, summary, image_url, author, created_at FROM news ORDER BY id DESC LIMIT ?'
+      )
+      .all(limit);
+
+    return res.json({ news: rows });
+  } catch (err) {
+    console.error('[GET /api/news]', err);
+    return res.status(500).json({ error: 'Erro ao listar notícias.' });
+  }
+});
+
+// GET /api/news/:id
+app.get('/api/news/:id', (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'ID de notícia inválido.' });
+    }
+
+    const article = db
+      .prepare(
+        'SELECT id, title, summary, content, image_url, author, created_at FROM news WHERE id = ?'
+      )
+      .get(id);
+
+    if (!article) {
+      return res.status(404).json({ error: 'Notícia não encontrada.' });
+    }
+
+    return res.json({ article });
+  } catch (err) {
+    console.error('[GET /api/news/:id]', err);
+    return res.status(500).json({ error: 'Erro ao carregar notícia.' });
+  }
+});
+
+// GET /api/shop — preços ajustados pela inflação atual
+app.get('/api/shop', (_req, res) => {
+  try {
+    const inflationRate = getSettingNumber('inflation_rate', 0);
+    const rows = db
+      .prepare(
+        'SELECT id, name, description, price, category, stock, created_at FROM shop_items ORDER BY id DESC'
+      )
+      .all();
+
+    const factor = 1 + inflationRate / 100;
+    const items = rows.map((item) => ({
+      ...item,
+      base_price: Number(item.price),
+      adjusted_price: Math.max(0.01, Math.round(Number(item.price) * factor * 100) / 100),
+    }));
+
+    return res.json({ inflation_rate: inflationRate, ...CURRENCY_META, items });
+  } catch (err) {
+    console.error('[GET /api/shop]', err);
+    return res.status(500).json({ error: 'Erro ao listar itens da loja.' });
+  }
+});
+
+// ==================== ROTAS AUTENTICADAS ====================
+
+// GET /api/me (protegida)
+app.get('/api/me', authMiddleware, (req, res) => {
+  return res.json({ user: req.user, ...CURRENCY_META });
+});
+
+// Transação atômica de transferência com imposto imperial (tax_rate)
+const executeTransfer = db.transaction((senderId, receiverUsername, amount, description) => {
+  const sender = db
+    .prepare('SELECT id, username, balance FROM users WHERE id = ?')
+    .get(senderId);
+
+  if (!sender) {
+    throw httpError(404, 'Remetente não encontrado.');
+  }
+
+  const receiver = db
+    .prepare('SELECT id, username, balance FROM users WHERE username = ?')
+    .get(receiverUsername);
+
+  if (!receiver) {
+    throw httpError(404, 'Destinatário não encontrado.');
+  }
+
+  if (sender.id === receiver.id) {
+    throw httpError(400, 'Não é possível transferir para a própria conta.');
+  }
+
+  if (sender.balance < amount) {
+    throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
+  }
+
+  const rawTaxRate = getSettingNumber('tax_rate', 5);
+  const taxRate = Math.max(0, Math.min(50, rawTaxRate));
+  const isToTreasury = receiver.username === TREASURY_USERNAME;
+  const taxAmount = isToTreasury ? 0 : Math.round(amount * (taxRate / 100) * 100) / 100;
+  const netAmount = Math.round((amount - taxAmount) * 100) / 100;
+
+  if (netAmount <= 0) {
+    throw httpError(400, 'O valor da transferência deve ser maior que a taxa imperial.');
+  }
+
+  const debit = db
+    .prepare('UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?')
+    .run(amount, sender.id, amount);
+
+  if (debit.changes !== 1) {
+    throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
+  }
+
+  db.prepare('UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?').run(
+    netAmount,
+    receiver.id
+  );
+
+  const taxNote =
+    taxAmount > 0 ? `Taxa imperial (${taxRate}%): Dρ ${taxAmount.toFixed(2)}` : '';
+  const finalDescription = [description, taxNote].filter(Boolean).join(' · ');
+
+  const txInfo = db
+    .prepare(
+      'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)'
+    )
+    .run(sender.username, receiver.username, netAmount, 'transfer', finalDescription);
+
+  if (taxAmount > 0) {
+    const treasury = db
+      .prepare('SELECT id, username FROM users WHERE username = ?')
+      .get(TREASURY_USERNAME);
+
+    if (treasury) {
+      db.prepare('UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?').run(
+        taxAmount,
+        treasury.id
+      );
+      db.prepare(
+        'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)'
+      ).run(
+        sender.username,
+        treasury.username,
+        taxAmount,
+        'tax',
+        `Imposto imperial (${taxRate}%) sobre transferência para ${receiver.username}`
+      );
+    }
+  }
+
+  const updatedSender = db
+    .prepare('SELECT balance FROM users WHERE id = ?')
+    .get(sender.id);
+  const transaction = db
+    .prepare('SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?')
+    .get(txInfo.lastInsertRowid);
+
+  return {
+    balance: Number(updatedSender.balance),
+    tax_rate: taxRate,
+    tax_amount: taxAmount,
+    net_amount: netAmount,
+    gross_amount: amount,
+    transaction,
+  };
+});
+
+// POST /api/transfer (protegida)
+app.post('/api/transfer', authMiddleware, (req, res) => {
+  try {
+    const receiver = String(req.body?.receiver || '').trim().replace(/^@(?![Tt]esouro)/, '');
+    const amount = parseAmount(req.body?.amount);
+    const description = String(req.body?.description || '').trim().slice(0, 160);
+
+    if (!receiver) {
+      return res.status(400).json({ error: 'Informe o destinatário.' });
+    }
+    if (!amount) {
+      return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
+    }
+
+    const result = executeTransfer(req.user.id, receiver, amount, description);
+    return res.status(201).json({
+      ok: true,
+      ...result,
+      ...CURRENCY_META,
+    });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    console.error('[POST /api/transfer]', err);
+    return res.status(500).json({ error: 'Erro interno na transferência.' });
+  }
+});
+
+// GET /api/transactions (protegida) — estilo archeía-synallagón
+app.get('/api/transactions', authMiddleware, (req, res) => {
+  try {
+    const scope = req.query.scope === 'all' ? 'all' : 'me';
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isInteger(rawLimit) ? Math.max(1, Math.min(100, rawLimit)) : 50;
+
+    let rows;
+    if (scope === 'all') {
+      rows = db
+        .prepare(
+          'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions ORDER BY id DESC LIMIT ?'
+        )
+        .all(limit);
+    } else {
+      rows = db
+        .prepare(
+          'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE sender = ? OR receiver = ? ORDER BY id DESC LIMIT ?'
+        )
+        .all(req.user.username, req.user.username, limit);
+    }
+
+    return res.json({
+      registro: 'archeía-synallagón',
+      scope,
+      ...CURRENCY_META,
+      transactions: rows.map((row) => ({
+        ...row,
+        protocolo: `AS-${row.id}`,
+      })),
+    });
+  } catch (err) {
+    console.error('[GET /api/transactions]', err);
+    return res.status(500).json({ error: 'Erro ao consultar histórico.' });
+  }
+});
+
+// GET /api/properties (protegida)
+app.get('/api/properties', authMiddleware, (req, res) => {
+  try {
+    const category = req.query.category ? String(req.query.category).toLowerCase() : '';
+    let rows;
+
+    if (category) {
+      if (!VALID_CATEGORIES.has(category)) {
+        return res.status(400).json({ error: 'Categoria inválida. Use casa, fazenda ou lote.' });
+      }
+      rows = db
+        .prepare(
+          'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties WHERE category = ? ORDER BY id ASC'
+        )
+        .all(category);
+    } else {
+      rows = db
+        .prepare(
+          'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties ORDER BY category ASC, id ASC'
+        )
+        .all();
+    }
+
+    return res.json({ ...CURRENCY_META, properties: rows });
+  } catch (err) {
+    console.error('[GET /api/properties]', err);
+    return res.status(500).json({ error: 'Erro ao listar propriedades.' });
+  }
+});
+
+// Transação atômica de compra/aluguel de propriedade
+const executePropertyPurchase = db.transaction((buyerId, propertyId) => {
+  const buyer = db
+    .prepare('SELECT id, username, balance FROM users WHERE id = ?')
+    .get(buyerId);
+
+  if (!buyer) {
+    throw httpError(404, 'Usuário não encontrado.');
+  }
+
+  const property = db
+    .prepare(
+      'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties WHERE id = ?'
+    )
+    .get(propertyId);
+
+  if (!property) {
+    throw httpError(404, 'Propriedade não encontrada.');
+  }
+
+  if (!AVAILABLE_OWNERS.has(property.owner)) {
+    throw httpError(409, 'Esta propriedade já possui proprietário.');
+  }
+
+  const price = Number(property.price_or_rent);
+  if (buyer.balance < price) {
+    throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
+  }
+
+  const treasury = db
+    .prepare('SELECT id, username FROM users WHERE username = ?')
+    .get(TREASURY_USERNAME);
+
+  if (!treasury) {
+    throw httpError(500, 'Conta do Tesouro não encontrada.');
+  }
+
+  const debit = db
+    .prepare('UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?')
+    .run(price, buyer.id, price);
+
+  if (debit.changes !== 1) {
+    throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
+  }
+
+  const claim = db
+    .prepare('UPDATE properties SET owner = ? WHERE id = ? AND owner = ?')
+    .run(buyer.username, property.id, property.owner);
+
+  if (claim.changes !== 1) {
+    throw httpError(409, 'Propriedade não está mais disponível.');
+  }
+
+  db.prepare('UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?').run(
+    price,
+    treasury.id
+  );
+
+  const txInfo = db
+    .prepare(
+      'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)'
+    )
+    .run(
+      buyer.username,
+      treasury.username,
+      price,
+      'property_buy',
+      `Aquisição: ${property.name} (${property.category})`
+    );
+
+  const updatedBuyer = db
+    .prepare('SELECT balance FROM users WHERE id = ?')
+    .get(buyer.id);
+  const updatedProperty = db
+    .prepare(
+      'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties WHERE id = ?'
+    )
+    .get(property.id);
+  const transaction = db
+    .prepare('SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?')
+    .get(txInfo.lastInsertRowid);
+
+  return {
+    balance: Number(updatedBuyer.balance),
+    property: updatedProperty,
+    transaction,
+  };
+});
+
+// POST /api/properties/buy (protegida)
+app.post('/api/properties/buy', authMiddleware, (req, res) => {
+  try {
+    const propertyId = String(req.body?.propertyId || '').trim();
+    if (!propertyId) {
+      return res.status(400).json({ error: 'Informe propertyId.' });
+    }
+
+    const result = executePropertyPurchase(req.user.id, propertyId);
+    return res.status(200).json({
+      ok: true,
+      balance: result.balance,
+      property: result.property,
+      transaction: result.transaction,
+      ...CURRENCY_META,
+    });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    console.error('[POST /api/properties/buy]', err);
+    return res.status(500).json({ error: 'Erro interno na aquisição.' });
+  }
+});
+
+// ==================== ROTAS EXCLUSIVAS DE ADMIN ====================
+
+// PUT /api/admin/settings
+app.put('/api/admin/settings', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const taxRate = Number(req.body?.tax_rate);
+    const inflationRate = Number(req.body?.inflation_rate);
+
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 50) {
+      return res.status(400).json({ error: 'Imposto (tax_rate) deve estar entre 0% e 50%.' });
+    }
+    if (!Number.isFinite(inflationRate) || inflationRate < -50 || inflationRate > 500) {
+      return res.status(400).json({ error: 'Inflação (inflation_rate) deve estar entre -50% e 500%.' });
+    }
+
+    const upsert = db.prepare(`
+      INSERT INTO settings (key, value) VALUES (?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `);
+
+    const updateAll = db.transaction(() => {
+      upsert.run('tax_rate', String(Math.round(taxRate * 100) / 100));
+      upsert.run('inflation_rate', String(Math.round(inflationRate * 100) / 100));
+    });
+    updateAll();
+
+    return res.json({ ok: true, ...getSettingsMap(), ...CURRENCY_META });
+  } catch (err) {
+    console.error('[PUT /api/admin/settings]', err);
+    return res.status(500).json({ error: 'Erro ao atualizar configurações.' });
+  }
+});
+
+// POST /api/admin/news
+app.post('/api/admin/news', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim();
+    const summary = String(req.body?.summary || '').trim();
+    const content = String(req.body?.content || '').trim();
+    const imageUrl = sanitizeImageUrl(req.body?.image_url);
+
+    if (title.length < 3 || title.length > 140) {
+      return res.status(400).json({ error: 'Título deve ter entre 3 e 140 caracteres.' });
+    }
+    if (summary.length < 5 || summary.length > 320) {
+      return res.status(400).json({ error: 'Resumo deve ter entre 5 e 320 caracteres.' });
+    }
+    if (content.length < 10) {
+      return res.status(400).json({ error: 'Texto completo deve ter ao menos 10 caracteres.' });
+    }
+
+    const info = db
+      .prepare(
+        'INSERT INTO news (title, summary, content, image_url, author) VALUES (?, ?, ?, ?, ?)'
+      )
+      .run(title, summary, content, imageUrl, req.user.username);
+
+    const article = db
+      .prepare(
+        'SELECT id, title, summary, content, image_url, author, created_at FROM news WHERE id = ?'
+      )
+      .get(info.lastInsertRowid);
+
+    return res.status(201).json({ ok: true, article });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    console.error('[POST /api/admin/news]', err);
+    return res.status(500).json({ error: 'Erro ao publicar notícia.' });
+  }
+});
+
+// DELETE /api/admin/news/:id
+app.delete('/api/admin/news/:id', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'ID inválido.' });
+    }
+
+    const info = db.prepare('DELETE FROM news WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      return res.status(404).json({ error: 'Notícia não encontrada.' });
+    }
+
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[DELETE /api/admin/news/:id]', err);
+    return res.status(500).json({ error: 'Erro ao apagar notícia.' });
+  }
+});
+
+// POST /api/admin/shop
+app.post('/api/admin/shop', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    const description = String(req.body?.description || '').trim().slice(0, 300);
+    const price = parseAmount(req.body?.price);
+    const category = String(req.body?.category || 'Geral').trim().slice(0, 60) || 'Geral';
+    const rawStock = Number(req.body?.stock);
+    const stock = Number.isInteger(rawStock) && rawStock >= 0 ? rawStock : 0;
+
+    if (name.length < 2 || name.length > 100) {
+      return res.status(400).json({ error: 'Nome do item deve ter entre 2 e 100 caracteres.' });
+    }
+    if (!price) {
+      return res.status(400).json({ error: 'Preço deve ser um valor positivo em Dρ.' });
+    }
+
+    const info = db
+      .prepare(
+        'INSERT INTO shop_items (name, description, price, category, stock) VALUES (?, ?, ?, ?, ?)'
+      )
+      .run(name, description, price, category, stock);
+
+    const item = db
+      .prepare(
+        'SELECT id, name, description, price, category, stock, created_at FROM shop_items WHERE id = ?'
+      )
+      .get(info.lastInsertRowid);
+
+    return res.status(201).json({ ok: true, item });
+  } catch (err) {
+    console.error('[POST /api/admin/shop]', err);
+    return res.status(500).json({ error: 'Erro ao criar item na loja.' });
+  }
+});
+
+// DELETE /api/admin/shop/:id
+app.delete('/api/admin/shop/:id', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'ID inválido.' });
+    }
+
+    const info = db.prepare('DELETE FROM shop_items WHERE id = ?').run(id);
+    if (info.changes === 0) {
+      return res.status(404).json({ error: 'Item não encontrado.' });
+    }
+
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[DELETE /api/admin/shop/:id]', err);
+    return res.status(500).json({ error: 'Erro ao remover item da loja.' });
+  }
+});
+
+// PUT /api/admin/transactions/:id
+app.put('/api/admin/transactions/:id', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'ID de transação inválido.' });
+    }
+
+    const existing = db
+      .prepare(
+        'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?'
+      )
+      .get(id);
+
+    if (!existing) {
+      return res.status(404).json({ error: 'Registro não encontrado.' });
+    }
+
+    const nextDescription =
+      req.body?.description !== undefined
+        ? String(req.body.description).trim().slice(0, 240)
+        : existing.description;
+    const nextType =
+      req.body?.type !== undefined
+        ? String(req.body.type).trim().slice(0, 40) || existing.type
+        : existing.type;
+    let nextAmount = existing.amount;
+    if (req.body?.amount !== undefined) {
+      const parsed = parseAmount(req.body.amount);
+      if (!parsed) {
+        return res.status(400).json({ error: 'Valor inválido para o registro.' });
+      }
+      nextAmount = parsed;
+    }
+
+    db.prepare(
+      'UPDATE transactions SET description = ?, amount = ?, type = ? WHERE id = ?'
+    ).run(nextDescription, nextAmount, nextType, id);
+
+    const updated = db
+      .prepare(
+        'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?'
+      )
+      .get(id);
+
+    return res.json({ ok: true, transaction: { ...updated, protocolo: `AS-${updated.id}` } });
+  } catch (err) {
+    console.error('[PUT /api/admin/transactions/:id]', err);
+    return res.status(500).json({ error: 'Erro ao atualizar registro.' });
+  }
+});
+
+// 404 padrão
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Rota não encontrada.' });
+});
+
+// Tratamento global de erros (ex.: JSON malformado / payload grande)
+app.use((err, _req, res, _next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'JSON inválido na requisição.' });
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload muito grande (reduza o tamanho da imagem).' });
+  }
+  console.error('[Erro não tratado]', err);
+  return res.status(500).json({ error: 'Erro interno do servidor.' });
+});
+
+const server = app.listen(PORT, () => {
+  console.log(`[TME API] Servidor rodando em http://localhost:${PORT}`);
+});
+
+function shutdown() {
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

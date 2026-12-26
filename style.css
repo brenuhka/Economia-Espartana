@@ -1,0 +1,327 @@
+:root {
+  --screen-left: 37.9%;
+  --screen-top: 41.3%;
+  --screen-w: 24.2%;
+  --screen-h: 28.1%;
+  --screen-cx: 50%;
+  --screen-cy: 55.35%;
+
+  --gold: #d6a24c;
+  --gold-bright: #ecc274;
+  --obsidian: rgba(14, 12, 9, 0.88);
+  --border-subtle: rgba(255, 255, 255, 0.65);
+  --text-main: #f5efe3;
+  --text-muted: #c2b39a;
+  --error: #ef7c6d;
+  --success: #8ed19d;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0b08;
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Cena principal em tela cheia com zoom suave */
+.scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  transform-origin: var(--screen-cx) var(--screen-cy);
+  transform: scale(1);
+  transition: transform 0.85s var(--ease-cinematic), filter 0.65s ease;
+  will-change: transform;
+}
+
+.scene.is-zoomed {
+  transform: scale(1.8);
+}
+
+.scene-bg {
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Área clicável invisível sobre a tela do caixa eletrônico */
+.screen-hotspot {
+  position: absolute;
+  left: var(--screen-left);
+  top: var(--screen-top);
+  width: var(--screen-w);
+  height: var(--screen-h);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease;
+}
+
+.screen-hotspot:hover,
+.screen-hotspot:focus-visible {
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.14);
+}
+
+.scene.is-zoomed .screen-hotspot {
+  border-color: var(--border-subtle);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.15),
+    0 0 28px rgba(255, 255, 255, 0.18),
+    inset 0 0 24px rgba(0, 0, 0, 0.35);
+  background: rgba(8, 7, 5, 0.18);
+  pointer-events: none;
+}
+
+/* Overlay do formulário (fora da cena para manter nitidez no zoom) */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease 0.2s, visibility 0.45s ease 0.2s;
+}
+
+.login-overlay.is-open {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+}
+
+.login-card {
+  position: absolute;
+  left: var(--screen-cx);
+  top: var(--screen-cy);
+  width: min(336px, 86vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.15rem 1.3rem 1.1rem;
+  background: var(--obsidian);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 6px;
+  box-shadow:
+    0 22px 55px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform: translate(-50%, -46%) scale(0.94);
+  transition: transform 0.55s var(--ease-cinematic) 0.15s;
+}
+
+.login-overlay.is-open .login-card {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.btn-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-close:hover,
+.btn-close:focus-visible {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.08);
+  outline: none;
+}
+
+.login-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  margin-bottom: 0.8rem;
+  text-align: center;
+}
+
+.spartan-mark {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--gold-bright);
+  text-shadow: 0 0 14px rgba(214, 162, 76, 0.4);
+}
+
+.login-header h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-main);
+}
+
+#login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.field span {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.field input {
+  width: 100%;
+  padding: 0.54rem 0.72rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(214, 162, 76, 0.35);
+  border-radius: 4px;
+  color: var(--text-main);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.field input::placeholder {
+  color: rgba(194, 179, 154, 0.48);
+}
+
+.field input:focus {
+  border-color: var(--gold-bright);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 0 2px rgba(214, 162, 76, 0.2);
+}
+
+.form-status {
+  min-height: 1em;
+  font-size: 0.76rem;
+  text-align: center;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
+.form-status.is-error {
+  color: var(--error);
+}
+
+.form-status.is-success {
+  color: var(--success);
+}
+
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.05rem;
+}
+
+.btn {
+  width: 100%;
+  padding: 0.58rem 0.9rem;
+  border-radius: 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.btn-primary {
+  border: 1px solid #f0cf90;
+  background: linear-gradient(180deg, #cf9440 0%, #9b6422 100%);
+  color: #fff8ea;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+/* Fade-out de transição ao redirecionar para menu.html */
+.fade-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #090806;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.65s ease;
+}
+
+body.is-exiting .fade-layer {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 640px) {
+  .login-card {
+    padding: 1.35rem 1.2rem 1.2rem;
+    width: min(320px, 88vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .screen-hotspot,
+  .login-overlay,
+  .login-card,
+  .fade-layer {
+    transition-duration: 0.01ms !important;
+  }
+}

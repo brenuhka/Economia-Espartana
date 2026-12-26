@@ -1,0 +1,561 @@
+:root {
+  --gold: #d6a24c;
+  --gold-bright: #f2cf84;
+  --obsidian: rgba(14, 12, 9, 0.92);
+  --obsidian-soft: rgba(14, 12, 9, 0.78);
+  --text-main: #f5ede0;
+  --text-muted: #c2b49b;
+  --ok: #8ad19a;
+  --bad: #ef7c6d;
+
+  --pan-x: 0px;
+  --pan-y: 0px;
+  --zoom: 1;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0c0a;
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Viewport do mapa com drag/zoom */
+.map-viewport {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background: radial-gradient(circle at 50% 50%, #1d1a15 0%, #0b0a08 82%);
+}
+
+.map-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+/* Container pai que envolve imagem + marcadores e recebe o transform de zoom/pan */
+.map-stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 2432 / 1642));
+  aspect-ratio: 2432 / 1642;
+  line-height: 0;
+  transform: translate(var(--pan-x), var(--pan-y)) scale(var(--zoom));
+  transform-origin: center center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+
+.map-viewport.is-dragging .map-stage {
+  transition: none;
+}
+
+.map-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.markers-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Marcadores clicáveis sobre o mapa */
+.marker {
+  position: absolute;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.2s ease, border-color 0.16s ease;
+}
+
+.marker.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Casas (Branco) */
+.marker--casa {
+  transform: translate(-50%, -50%);
+  width: clamp(16px, 1.45vw, 22px);
+  height: clamp(16px, 1.45vw, 22px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  color: #16130f;
+  border: 1.5px solid #2b251d;
+  font-size: clamp(7.5px, 0.65vw, 9.5px);
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.marker--casa:hover,
+.marker--casa:focus-visible,
+.marker--casa.is-selected {
+  z-index: 12;
+  transform: translate(-50%, -50%) scale(1.28);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.95), 0 0 20px rgba(214, 162, 76, 0.75);
+}
+
+/* Fazendas (Amarelo) */
+.marker--fazenda {
+  transform: translate(-50%, -50%);
+  width: clamp(18px, 1.62vw, 24px);
+  height: clamp(18px, 1.62vw, 24px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f2c94c;
+  color: #1a1407;
+  border: 1.5px solid #3c2b05;
+  font-size: clamp(8.5px, 0.72vw, 10.5px);
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.72), 0 0 10px rgba(242, 201, 76, 0.45);
+}
+
+.marker--fazenda:hover,
+.marker--fazenda:focus-visible,
+.marker--fazenda.is-selected {
+  z-index: 13;
+  transform: translate(-50%, -50%) scale(1.28);
+  background: #ffe078;
+  box-shadow: 0 0 16px rgba(255, 224, 120, 0.95), 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+/* Lotes Minerais (Retângulos coloridos) */
+.marker--lote {
+  border: 2.5px solid var(--lot-color, #d6a24c);
+  background: rgba(12, 10, 8, 0.14);
+  border-radius: 2px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.55);
+}
+
+.marker--lote::after {
+  content: attr(data-num);
+  background: rgba(14, 12, 9, 0.88);
+  color: #fff6e6;
+  font-size: clamp(7px, 0.62vw, 9px);
+  font-weight: 800;
+  padding: 1px 3px;
+  border-radius: 2px 0 0 0;
+  line-height: 1.1;
+}
+
+.marker--lote:hover,
+.marker--lote:focus-visible,
+.marker--lote.is-selected {
+  z-index: 14;
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 16px var(--lot-color, #d6a24c), 0 0 0 1px #fff inset;
+}
+
+/* Barra superior fixa */
+.hud-top {
+  position: fixed;
+  top: 0.85rem;
+  left: 0.85rem;
+  right: 0.85rem;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.brand-chip,
+.legend-filters {
+  pointer-events: auto;
+}
+
+.brand-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.85rem;
+  background: var(--obsidian-soft);
+  border: 1px solid rgba(214, 162, 76, 0.42);
+  border-radius: 6px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+.brand-mark {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.4rem;
+  color: var(--gold-bright);
+  line-height: 1;
+}
+
+.brand-chip h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.94rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-main);
+}
+
+.brand-chip p {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.legend-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.45rem 0.72rem;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(14, 12, 9, 0.78);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.filter-chip.is-active {
+  color: var(--text-main);
+  border-color: rgba(214, 162, 76, 0.52);
+  background: rgba(28, 22, 15, 0.88);
+}
+
+.filter-chip:hover {
+  border-color: var(--gold-bright);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot--casa {
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #333;
+}
+
+.dot--fazenda {
+  border-radius: 50%;
+  background: #f2c94c;
+  border: 1px solid #533b05;
+}
+
+.dot--lote {
+  border-radius: 2px;
+  border: 2px solid #ef7c2d;
+  background: transparent;
+}
+
+/* Botão fixo Voltar para o Terminal */
+.back-btn {
+  position: fixed;
+  bottom: 0.95rem;
+  left: 0.95rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.62rem 1rem;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 162, 76, 0.55);
+  background: linear-gradient(180deg, rgba(84, 60, 28, 0.92) 0%, rgba(42, 30, 15, 0.95) 100%);
+  color: #f8edd9;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  transition: transform 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+}
+
+.back-btn:hover,
+.back-btn:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--gold-bright);
+  filter: brightness(1.1);
+  outline: none;
+}
+
+/* Controles de zoom */
+.zoom-controls {
+  position: fixed;
+  bottom: 0.95rem;
+  right: 0.95rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.zoom-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 162, 76, 0.45);
+  background: var(--obsidian-soft);
+  color: var(--gold-bright);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.zoom-btn--reset {
+  font-size: 1rem;
+}
+
+.zoom-btn:hover,
+.zoom-btn:focus-visible {
+  background: rgba(214, 162, 76, 0.18);
+  border-color: var(--gold-bright);
+  outline: none;
+}
+
+/* Card lateral escuro/dourado */
+.detail-card {
+  position: fixed;
+  top: 50%;
+  right: 1rem;
+  z-index: 25;
+  width: min(320px, calc(100vw - 2rem));
+  padding: 1.15rem 1.2rem;
+  background: var(--obsidian);
+  border: 1px solid rgba(214, 162, 76, 0.55);
+  border-radius: 7px;
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 240, 200, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform: translate(120%, -50%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.detail-card.is-open {
+  transform: translate(0, -50%);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.card-close {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.7rem;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.card-close:hover {
+  color: var(--text-main);
+  border-color: var(--gold-bright);
+}
+
+.card-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.2rem;
+}
+
+.card-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.18rem;
+  color: var(--text-main);
+  margin-bottom: 0.8rem;
+  padding-right: 1.6rem;
+}
+
+.card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  margin-bottom: 0.95rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid rgba(214, 162, 76, 0.22);
+  border-bottom: 1px solid rgba(214, 162, 76, 0.22);
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.detail-row span {
+  color: var(--text-muted);
+}
+
+.detail-row strong {
+  color: var(--text-main);
+  text-align: right;
+  font-weight: 600;
+}
+
+.detail-row strong.price {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--gold-bright);
+}
+
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+
+.card-action {
+  width: 100%;
+  padding: 0.68rem 1rem;
+  border-radius: 4px;
+  border: 1px solid #f0cf90;
+  background: linear-gradient(180deg, #cf9440 0%, #996221 100%);
+  color: #fff8ea;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s ease;
+}
+
+.card-action:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.card-action:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.card-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.card-status {
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
+.card-status.is-success { color: var(--ok); }
+.card-status.is-error { color: var(--bad); }
+.card-status.is-info { color: var(--gold-bright); }
+
+.map-toast {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 0.5rem 0.9rem;
+  border-radius: 5px;
+  background: rgba(14, 12, 9, 0.92);
+  border: 1px solid rgba(214, 162, 76, 0.48);
+  color: var(--gold-bright);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.map-toast.is-visible {
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  .detail-card {
+    top: auto;
+    bottom: 4.1rem;
+    right: 50%;
+    transform: translate(50%, 130%);
+  }
+
+  .detail-card.is-open {
+    transform: translate(50%, 0);
+  }
+
+  .legend-filters {
+    gap: 0.3rem;
+  }
+
+  .filter-chip {
+    padding: 0.38rem 0.55rem;
+    font-size: 0.68rem;
+  }
+
+  .back-btn {
+    padding: 0.55rem 0.8rem;
+    font-size: 0.72rem;
+  }
+}

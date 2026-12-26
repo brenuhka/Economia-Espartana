@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu Principal — Tesouro Monetário Espartano</title>
+  <link rel="stylesheet" href="./menu.css">
+</head>
+<body>
+  <div class="scene" aria-hidden="false">
+    <img
+      src="./assets/atm-menu.jpg"
+      alt="Terminal do Tesouro Monetário Espartano"
+      class="bg-image"
+      id="bg-image"
+      draggable="false"
+    >
+
+    <!-- Camada sincronizada exatamente com a área visível da imagem (object-fit: cover) -->
+    <div class="menu-overlay" id="menu-overlay">
+      <!-- Topo dinâmico alinhado às faixas da tela -->
+      <div class="hud-slot hud-slot--user" aria-live="polite">
+        <span class="hud-text" id="logged-user">Guerreiro logado: ...</span>
+      </div>
+
+      <div class="hud-slot hud-slot--balance" aria-live="polite">
+        <span class="hud-text" id="user-balance">Saldo: Dρ — (dracmas-reais)</span>
+      </div>
+
+      <!-- 7 botões transparentes/sutis alinhados aos botões desenhados na imagem -->
+      <nav class="menu-hotspots" aria-label="Menu principal">
+        <button type="button" class="hotspot-btn hotspot--transferir" data-action="transferir" aria-label="Transferir">
+          <span class="sr-only">Transferir</span>
+        </button>
+        <button type="button" class="hotspot-btn hotspot--investir" data-action="investir" aria-label="Investir">
+          <span class="sr-only">Investir</span>
+        </button>
+        <button type="button" class="hotspot-btn hotspot--comprar" data-action="comprar" aria-label="Comprar">
+          <span class="sr-only">Comprar</span>
+        </button>
+        <button type="button" class="hotspot-btn hotspot--vender" data-action="vender" aria-label="Vender">
+          <span class="sr-only">Vender</span>
+        </button>
+        <button type="button" class="hotspot-btn hotspot--anunciar" data-action="anunciar" aria-label="Anunciar">
+          <span class="sr-only">Anunciar</span>
+        </button>
+        <button type="button" class="hotspot-btn hotspot--registro" data-action="registro" aria-label="Registro de transações">
+          <span class="sr-only">Registro de transações</span>
+        </button>
+        <button type="button" class="hotspot-btn hotspot--noticias" data-action="noticias" aria-label="Notícias econômicas">
+          <span class="sr-only">Notícias econômicas</span>
+        </button>
+      </nav>
+
+      <!-- 2 botões inferiores -->
+      <a href="./mapa.html" class="hotspot-btn hotspot--map" id="btn-map" aria-label="Clareiras (Fazendas &amp; Terras Raras)">
+        <span class="sr-only">Clareiras (Fazendas &amp; Terras Raras)</span>
+      </a>
+
+      <button type="button" class="hotspot-btn hotspot--exit" id="btn-logout" aria-label="Sair do Terminal">
+        <span class="sr-only">Sair do Terminal</span>
+      </button>
+    </div>
+  </div>
+
+  <a href="./admin.html" class="admin-chip" id="btn-admin" hidden aria-label="Painel Administrativo">
+    <span aria-hidden="true">&#9881;</span>
+    <span>Admin</span>
+  </a>
+
+  <!-- Modal reutilizável -->
+  <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+    <section
+      class="modal-dialog"
+      id="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
+      <header class="modal-header">
+        <div>
+          <p class="modal-kicker" id="modal-kicker">Tesouro Espartano</p>
+          <h2 id="modal-title">Ação</h2>
+        </div>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Fechar modal">&times;</button>
+      </header>
+
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-feedback" id="modal-feedback" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div class="fade-layer" id="fade-layer" aria-hidden="true"></div>
+
+  <script src="./menu.js"></script>
+</body>
+</html>

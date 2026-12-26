@@ -1,0 +1,19 @@
+{
+  "name": "tesouro-monetario-espartano-api",
+  "version": "1.0.0",
+  "description": "API REST leve em Express + SQLite para o Tesouro Monetário Espartano",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

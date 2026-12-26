@@ -1489,9 +1489,6 @@
       balanceEl.textContent = `Saldo: ${CURRENCY.symbol} erro ao carregar`;
     }
   }
-
-  init();
-})();
-
-  init();
+  
+init();
 })();

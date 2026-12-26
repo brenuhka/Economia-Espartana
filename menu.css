@@ -726,3 +726,94 @@ body.is-exiting .fade-layer {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Botão flutuante da Loja (canto inferior esquerdo) */
+.cart-fab {
+  position: fixed;
+  bottom: 1.15rem;
+  left: 1.15rem;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-bright);
+  background: linear-gradient(180deg, rgba(207, 148, 64, 0.96) 0%, rgba(153, 98, 33, 0.96) 100%);
+  color: #fff8ea;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 16px var(--gold-glow);
+  transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cart-fab:hover,
+.cart-fab:focus-visible {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.cart-fab:active {
+  transform: scale(0.97);
+}
+
+/* Loja e Inflação */
+.inflation-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 162, 76, 0.38);
+  background: rgba(214, 162, 76, 0.08);
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.inflation-banner strong {
+  color: var(--gold-bright);
+  font-family: Georgia, "Times New Roman", serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.shop-section-btn {
+  padding: 0.62rem 0.8rem;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 162, 76, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.shop-section-btn:hover,
+.shop-section-btn.is-active {
+  color: var(--gold-bright);
+  border-color: var(--gold-bright);
+  background: rgba(214, 162, 76, 0.16);
+}
+
+.shop-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}

@@ -57,7 +57,7 @@
 
   const loggedUserEl = document.getElementById('logged-user');
   const balanceEl = document.getElementById('user-balance');
-  const actionButtons = document.querySelectorAll('.menu-btn[data-action], .hotspot-btn[data-action]');
+  const actionButtons = document.querySelectorAll('.menu-btn[data-action], .hotspot-btn[data-action], .cart-fab[data-action]');
   const btnLogout = document.getElementById('btn-logout');
   const btnMap = document.getElementById('btn-map');
   const btnAdmin = document.getElementById('btn-admin');
@@ -945,6 +945,346 @@
     }
   }
 
+
+  // Catálogo base da Loja do Tesouro (valores base multiplicados pelo fator de inflação)
+  const BASE_MONEY_SUPPLY = 10000;
+  let currentInflation = {
+    factor: 1.0,
+    totalSupply: BASE_MONEY_SUPPLY,
+    source: 'estimado',
+  };
+
+  const TREASURY_SUPPLIES = [
+    { id: 'semente-oliva', nome: 'Sementes de Oliveira', categoria: 'Semente', basePrice: 25, detalhe: 'Plantio básico para Fazendas (1–9).' },
+    { id: 'semente-trigo', nome: 'Sementes de Trigo', categoria: 'Semente', basePrice: 40, detalhe: 'Colheita rápida em Fazendas (1–9).' },
+    { id: 'pa-ferro', nome: 'Pá de Ferro', categoria: 'Ferramenta', basePrice: 60, detalhe: 'Aumenta o rendimento da preparação de solo.' },
+    { id: 'picareta-bronze', nome: 'Picareta de Bronze', categoria: 'Ferramenta', basePrice: 95, detalhe: 'Essencial para extração em Lotes Minerais (1–11).' },
+  ];
+
+  const GOVERNMENT_BUYBACK = [
+    { id: 'minerio-ferro', nome: 'Minério de Ferro', basePrice: 30, detalhe: 'Compra direta pelo Tesouro Nacional.' },
+    { id: 'terra-rara', nome: 'Terras Raras', basePrice: 120, detalhe: 'Minério estratégico dos Lotes 1–11.' },
+    { id: 'saca-trigo', nome: 'Saca de Trigo', basePrice: 22, detalhe: 'Colheita das Fazendas 1–9.' },
+  ];
+
+  function applyInflation(basePrice) {
+    return Math.max(1, Math.round((Number(basePrice) || 0) * currentInflation.factor));
+  }
+
+  async function fetchInflation() {
+    try {
+      const res = await fetch(`${API_URL}/api/inflation`);
+      if (res.ok) {
+        const data = await res.json();
+        const factor = Number(data.factor ?? data.multiplier);
+        if (Number.isFinite(factor) && factor > 0) {
+          currentInflation = {
+            factor,
+            totalSupply: Number(data.total_supply ?? data.moneySupply) || BASE_MONEY_SUPPLY,
+            source: 'api',
+          };
+          return currentInflation;
+        }
+      }
+    } catch {
+      // Fallback via leaderboard
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/api/leaderboard`);
+      if (res.ok) {
+        const data = await res.json();
+        const rows = data.leaderboard || [];
+        const total = rows.reduce((acc, r) => acc + (Number(r.balance) || 0), 0);
+        const factor = Math.max(0.5, total / BASE_MONEY_SUPPLY);
+        currentInflation = {
+          factor: total > 0 ? factor : 1.0,
+          totalSupply: total || BASE_MONEY_SUPPLY,
+          source: 'leaderboard',
+        };
+        return currentInflation;
+      }
+    } catch {
+      // mantém padrão
+    }
+    return currentInflation;
+  }
+
+  async function renderLoja() {
+    let section = 'tesouro'; // 'tesouro' | 'mercado'
+    let sub = 'propriedades'; // tesouro: 'propriedades' | 'suprimentos' ; mercado: 'venda' | 'vender'
+
+    const inflationEl = h(
+      'div',
+      { class: 'inflation-banner' },
+      h('span', {}, 'Calculando índice de inflação imperial...')
+    );
+    const sectionsWrap = h('div', { class: 'shop-sections' });
+    const subtabsWrap = h('div', { class: 'shop-subtabs' });
+    const contentWrap = h('div', { class: 'card-list' });
+
+    const SUB_OPTIONS = {
+      tesouro: [
+        { key: 'propriedades', label: 'Propriedades' },
+        { key: 'suprimentos', label: 'Suprimentos (Sementes/Pás)' },
+      ],
+      mercado: [
+        { key: 'venda', label: 'À Venda (Players)' },
+        { key: 'vender', label: 'Vender ao Tesouro / Anunciar' },
+      ],
+    };
+
+    const renderInflationBanner = () => {
+      const pct = ((currentInflation.factor - 1) * 100).toFixed(1);
+      const sinal = Number(pct) >= 0 ? `+${pct}%` : `${pct}%`;
+      const fonte = currentInflation.source === 'api' ? 'oficial' : 'baseada na circulação';
+      inflationEl.replaceChildren(
+        h('span', {}, 'Inflação automática ', h('strong', {}, `${currentInflation.factor.toFixed(2)}x (${sinal})`)),
+        h('span', { class: 'item-sub' }, `Base em circulação (${fonte}): ${formatDracma(currentInflation.totalSupply)}`)
+      );
+    };
+
+    const renderSectionButtons = () => {
+      sectionsWrap.replaceChildren();
+      [
+        { key: 'tesouro', label: 'Tesouro (Governo)' },
+        { key: 'mercado', label: 'Mercado (Players)' },
+      ].forEach((s) => {
+        sectionsWrap.appendChild(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: `shop-section-btn${section === s.key ? ' is-active' : ''}`,
+              onClick: () => {
+                section = s.key;
+                sub = SUB_OPTIONS[section][0].key;
+                renderSectionButtons();
+                renderSubtabs();
+                renderContent();
+              },
+            },
+            s.label
+          )
+        );
+      });
+    };
+
+    const renderSubtabs = () => {
+      subtabsWrap.replaceChildren();
+      SUB_OPTIONS[section].forEach((st) => {
+        subtabsWrap.appendChild(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: `tab-btn${sub === st.key ? ' is-active' : ''}`,
+              onClick: () => {
+                sub = st.key;
+                renderSubtabs();
+                renderContent();
+              },
+            },
+            st.label
+          )
+        );
+      });
+    };
+
+    const renderContent = async () => {
+      contentWrap.replaceChildren();
+
+      if (section === 'tesouro' && sub === 'propriedades') {
+        contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando propriedades do Tesouro...'));
+        try {
+          const data = await apiFetch('/api/properties');
+          const properties = data.properties || [];
+          contentWrap.replaceChildren();
+          if (properties.length === 0) {
+            contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhuma propriedade disponível.'));
+            return;
+          }
+          properties.forEach((item) => {
+            const disponivel = AVAILABLE_OWNERS.has(item.owner);
+            const precoFinal = applyInflation(item.price_or_rent);
+            const btn = h(
+              'button',
+              {
+                type: 'button',
+                class: 'action-btn action-btn--sm',
+                disabled: !disponivel,
+                onClick: async () => {
+                  btn.disabled = true;
+                  setFeedback('Enviando ordem de compra...', 'info');
+                  try {
+                    const res = await enviarTransacao('comprar', { propertyId: item.id });
+                    setFeedback(res.message, res.ok ? 'success' : 'error');
+                    if (res.ok) {
+                      item.owner = currentUsername || 'Você';
+                      renderContent();
+                    } else {
+                      btn.disabled = false;
+                    }
+                  } catch {
+                    // 401 já redireciona
+                  }
+                },
+              },
+              disponivel ? 'Comprar' : 'Indisponível'
+            );
+
+            contentWrap.appendChild(
+              h(
+                'div',
+                { class: 'item-card' },
+                h(
+                  'div',
+                  { class: 'item-meta' },
+                  h('strong', { class: 'item-title' }, item.name),
+                  h('span', { class: 'item-sub' }, `${item.location} · ${item.yield_or_detail || ''}`),
+                  h('span', { class: 'item-sub' }, `Proprietário: ${item.owner}`)
+                ),
+                h(
+                  'div',
+                  { class: 'item-right' },
+                  h('span', { class: 'item-price' }, formatDracma(precoFinal)),
+                  btn
+                )
+              )
+            );
+          });
+        } catch (err) {
+          if (err.status === 401) return;
+          contentWrap.replaceChildren(
+            h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar propriedades.')
+          );
+        }
+        return;
+      }
+
+      if (section === 'tesouro' && sub === 'suprimentos') {
+        TREASURY_SUPPLIES.forEach((item) => {
+          const precoFinal = applyInflation(item.basePrice);
+          const btn = h(
+            'button',
+            {
+              type: 'button',
+              class: 'action-btn action-btn--sm',
+              onClick: async () => {
+                btn.disabled = true;
+                setFeedback(`Enviando compra de ${item.nome}...`, 'info');
+                const res = await enviarTransacao('suprimento', {
+                  itemId: item.id,
+                  nome: item.nome,
+                  preco: precoFinal,
+                  fatorInflacao: currentInflation.factor,
+                });
+                setFeedback(
+                  res.ok
+                    ? `${item.nome} solicitado por ${formatDracma(precoFinal)} (aguardando rota /api/shop/buy no backend).`
+                    : res.message,
+                  res.ok ? 'info' : 'error'
+                );
+                btn.disabled = false;
+              },
+            },
+            'Comprar'
+          );
+
+          contentWrap.appendChild(
+            h(
+              'div',
+              { class: 'item-card' },
+              h(
+                'div',
+                { class: 'item-meta' },
+                h('strong', { class: 'item-title' }, item.nome),
+                h('span', { class: 'item-sub' }, item.detalhe),
+                h('span', { class: 'tag tag--estavel' }, item.categoria)
+              ),
+              h(
+                'div',
+                { class: 'item-right' },
+                h('span', { class: 'item-price' }, formatDracma(precoFinal)),
+                h('span', { class: 'item-sub' }, `Base: ${formatDracma(item.basePrice)}`),
+                btn
+              )
+            )
+          );
+        });
+        return;
+      }
+
+      if (section === 'mercado' && sub === 'venda') {
+        MOCK_DATA.anuncios.forEach((anuncio) => {
+          contentWrap.appendChild(
+            h(
+              'div',
+              { class: 'item-card item-card--stack' },
+              h(
+                'div',
+                { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
+                h('strong', { class: 'item-title' }, anuncio.titulo),
+                h('span', { class: 'item-price' }, formatDracma(anuncio.preco))
+              ),
+              h('span', { class: 'item-sub' }, anuncio.descricao),
+              h('span', { class: 'item-sub' }, `${anuncio.categoria} · por @${anuncio.autor}`)
+            )
+          );
+        });
+        return;
+      }
+
+      if (section === 'mercado' && sub === 'vender') {
+        contentWrap.appendChild(
+          h('p', { class: 'modal-note' }, 'Venda minérios e colheitas diretamente ao Tesouro (valores ajustados pela inflação):')
+        );
+        GOVERNMENT_BUYBACK.forEach((item) => {
+          const precoPago = applyInflation(item.basePrice);
+          const btn = h(
+            'button',
+            {
+              type: 'button',
+              class: 'action-btn action-btn--sm',
+              onClick: () => {
+                setFeedback(
+                  `Cotação atual do Tesouro para ${item.nome}: ${formatDracma(precoPago)} (aguardando rota de venda no backend).`,
+                  'info'
+                );
+              },
+            },
+            'Vender'
+          );
+          contentWrap.appendChild(
+            h(
+              'div',
+              { class: 'item-card' },
+              h(
+                'div',
+                { class: 'item-meta' },
+                h('strong', { class: 'item-title' }, item.nome),
+                h('span', { class: 'item-sub' }, item.detalhe)
+              ),
+              h(
+                'div',
+                { class: 'item-right' },
+                h('span', { class: 'item-price item-price--in' }, formatDracma(precoPago)),
+                btn
+              )
+            )
+          );
+        });
+      }
+    };
+
+    modalBody.append(inflationEl, sectionsWrap, subtabsWrap, contentWrap);
+    renderSectionButtons();
+    renderSubtabs();
+    await fetchInflation();
+    renderInflationBanner();
+    renderContent();
+  }
+
   const ACTIONS = {
     transferir: { kicker: 'Remessa Oficial · .pay', title: 'Transferir', render: renderTransferir },
     investir: { kicker: 'Capital de Esparta', title: 'Investir', render: renderInvestir },
@@ -954,6 +1294,7 @@
     registro: { kicker: 'archeía-synallagón', title: 'Registro de transações', render: renderRegistro },
     noticias: { kicker: 'Portal do Império Espartano', title: 'Notícias econômicas', render: renderNoticias },
     leaderboard: { kicker: 'Glória de Esparta', title: 'Ranking de Guerreiros', render: renderLeaderboard },
+    loja: { kicker: 'Comércio & Inflação Automática', title: 'Loja do Império', render: renderLoja },
   };
 
   function openActionModal(actionKey) {

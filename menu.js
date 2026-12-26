@@ -1022,7 +1022,9 @@
 
   async function renderLoja() {
     let section = 'tesouro'; // 'tesouro' | 'mercado'
-    let sub = 'propriedades'; // tesouro: 'propriedades' | 'suprimentos' ; mercado: 'venda' | 'vender'
+    let sub = 'propriedades'; // tesouro: 'propriedades' | nome da categoria dinâmica
+    let shopItemsCache = [];
+    let dynamicCategories = [];
 
     const inflationEl = h(
       'div',
@@ -1033,24 +1035,65 @@
     const subtabsWrap = h('div', { class: 'shop-subtabs' });
     const contentWrap = h('div', { class: 'card-list' });
 
-    const SUB_OPTIONS = {
-      tesouro: [
-        { key: 'propriedades', label: 'Propriedades' },
-        { key: 'suprimentos', label: 'Suprimentos (Sementes/Pás)' },
-      ],
-      mercado: [
+    const normalizeCat = (raw) => String(raw || 'Geral').trim() || 'Geral';
+
+    const loadShopCategories = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/shop`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.items) && data.items.length > 0) {
+            shopItemsCache = data.items.map((it) => ({
+              id: it.id,
+              nome: it.name,
+              categoria: normalizeCat(it.category),
+              basePrice: Number(it.base_price ?? it.price) || 0,
+              adjustedPrice: Number(it.adjusted_price ?? it.price) || 0,
+              stock: Number(it.stock ?? 0),
+              detalhe: it.description || 'Item oficial do Tesouro.',
+            }));
+          } else {
+            shopItemsCache = [];
+          }
+        }
+      } catch {
+        shopItemsCache = [];
+      }
+
+      // Agrupa categorias únicas sem duplicar (ignorando maiúsculas/minúsculas)
+      const mapCats = new Map();
+      shopItemsCache.forEach((it) => {
+        const key = it.categoria.toLowerCase();
+        if (!mapCats.has(key)) {
+          mapCats.set(key, it.categoria);
+        }
+      });
+      dynamicCategories = Array.from(mapCats.entries()).map(([key, label]) => ({
+        key: `cat:${key}`,
+        label,
+      }));
+    };
+
+    const getSubOptions = () => {
+      if (section === 'tesouro') {
+        return [
+          { key: 'propriedades', label: 'Propriedades' },
+          ...dynamicCategories,
+        ];
+      }
+      return [
         { key: 'venda', label: 'À Venda (Players)' },
         { key: 'vender', label: 'Vender ao Tesouro / Anunciar' },
-      ],
+      ];
     };
 
     const renderInflationBanner = () => {
       const pct = ((currentInflation.factor - 1) * 100).toFixed(1);
       const sinal = Number(pct) >= 0 ? `+${pct}%` : `${pct}%`;
-      const fonte = currentInflation.source === "emissão" ? "emissão oficial" : "em circulação";
+      const fonte = currentInflation.source === 'emissão' ? 'emissão oficial' : 'em circulação';
       inflationEl.replaceChildren(
-        h("span", {}, "Inflação automática ", h("strong", {}, `${currentInflation.factor.toFixed(2)}x (${sinal})`)),
-        h("span", { class: "item-sub" }, `Base (${fonte}): ${formatDracma(currentInflation.totalSupply)}`)
+        h('span', {}, 'Inflação automática ', h('strong', {}, `${currentInflation.factor.toFixed(2)}x (${sinal})`)),
+        h('span', { class: 'item-sub' }, `Base (${fonte}): ${formatDracma(currentInflation.totalSupply)}`)
       );
     };
 
@@ -1068,7 +1111,8 @@
               class: `shop-section-btn${section === s.key ? ' is-active' : ''}`,
               onClick: () => {
                 section = s.key;
-                sub = SUB_OPTIONS[section][0].key;
+                const opts = getSubOptions();
+                sub = opts[0].key;
                 renderSectionButtons();
                 renderSubtabs();
                 renderContent();
@@ -1082,7 +1126,7 @@
 
     const renderSubtabs = () => {
       subtabsWrap.replaceChildren();
-      SUB_OPTIONS[section].forEach((st) => {
+      getSubOptions().forEach((st) => {
         subtabsWrap.appendChild(
           h(
             'button',
@@ -1172,30 +1216,14 @@
         return;
       }
 
-      if (section === 'tesouro' && sub === 'suprimentos') {
-        contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando suprimentos do Tesouro...'));
-        let supplyItems = TREASURY_SUPPLIES;
-        try {
-          const res = await fetch(`${API_URL}/api/shop`);
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.items) && data.items.length > 0) {
-              supplyItems = data.items.map((it) => ({
-                id: it.id,
-                nome: it.name,
-                categoria: it.category || 'Suprimento',
-                basePrice: Number(it.base_price ?? it.price) || 0,
-                adjustedPrice: Number(it.adjusted_price ?? it.price) || 0,
-                stock: Number(it.stock ?? 0),
-                detalhe: it.description || 'Item oficial do Tesouro.',
-              }));
-            }
-          }
-        } catch {
-          // usa catálogo local de fallback
+      if (section === 'tesouro' && sub.startsWith('cat:')) {
+        const catKey = sub.slice(4);
+        const items = shopItemsCache.filter((it) => it.categoria.toLowerCase() === catKey);
+        if (items.length === 0) {
+          contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum item nesta categoria.'));
+          return;
         }
-        contentWrap.replaceChildren();
-        supplyItems.forEach((item) => {
+        items.forEach((item) => {
           const precoFinal = item.adjustedPrice ? item.adjustedPrice : applyInflation(item.basePrice);
           const btn = h(
             'button',
@@ -1310,10 +1338,10 @@
     };
 
     modalBody.append(inflationEl, sectionsWrap, subtabsWrap, contentWrap);
+    await Promise.all([fetchInflation(), loadShopCategories()]);
+    renderInflationBanner();
     renderSectionButtons();
     renderSubtabs();
-    await fetchInflation();
-    renderInflationBanner();
     renderContent();
   }
 

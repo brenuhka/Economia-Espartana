@@ -7,84 +7,66 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main class="scene" id="scene">
-    <img
-      src="./assets/atm-login.jpg"
-      alt="Caixa eletrônico do Tesouro Monetário Espartano"
-      class="scene-bg"
-      id="bg-image"
-    >
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
 
-    <button
-      type="button"
-      class="screen-hotspot"
-      id="screen-hotspot"
-      aria-label="Acessar o painel do Tesouro Monetário Espartano"
-      aria-expanded="false"
-      aria-controls="login-panel"
-    ></button>
+  <main class="login-shell" id="scene">
+    <section class="login-overlay is-open" id="login-panel" aria-label="Painel de acesso">
+      <div class="login-card">
+        <button
+          type="button"
+          class="btn-close"
+          id="btn-close"
+          aria-label="Fechar painel"
+          hidden
+        >&times;</button>
+
+        <header class="login-header">
+          <span class="spartan-mark" aria-hidden="true">&Lambda;</span>
+          <h1>Acesso Espartano</h1>
+          <p class="login-sub">Tesouro Monetário Espartano</p>
+        </header>
+
+        <form id="login-form" novalidate>
+          <label class="field">
+            <span>Usuário / Guerreiro</span>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              autocomplete="username"
+              placeholder="Ex: Leonidas"
+              required
+            >
+          </label>
+
+          <label class="field">
+            <span>Senha / Código</span>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              autocomplete="current-password"
+              placeholder="••••••"
+              required
+            >
+          </label>
+
+          <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-login">Entrar</button>
+            <button type="button" class="btn btn-secondary" id="btn-register">Criar Conta</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <button type="button" id="screen-hotspot" hidden aria-hidden="true"></button>
   </main>
-
-  <section
-    class="login-overlay"
-    id="login-panel"
-    aria-label="Painel de acesso"
-    aria-hidden="true"
-  >
-    <div class="login-card">
-      <button
-        type="button"
-        class="btn-close"
-        id="btn-close"
-        aria-label="Fechar painel"
-      >&times;</button>
-
-      <header class="login-header">
-        <span class="spartan-mark" aria-hidden="true">&Lambda;</span>
-        <h1>Acesso Espartano</h1>
-      </header>
-
-      <form id="login-form" novalidate>
-        <label class="field">
-          <span>Usuário / Guerreiro</span>
-          <input
-            type="text"
-            id="username"
-            name="username"
-            autocomplete="username"
-            placeholder="Ex: Leonidas"
-            required
-          >
-        </label>
-
-        <label class="field">
-          <span>Senha / Código</span>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            autocomplete="current-password"
-            placeholder="••••••"
-            required
-          >
-        </label>
-
-        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
-
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary" id="btn-login">
-            Entrar
-          </button>
-          <button type="button" class="btn btn-secondary" id="btn-register">
-            Criar Conta
-          </button>
-        </div>
-      </form>
-    </div>
-  </section>
 
   <div class="fade-layer" id="fade-layer" aria-hidden="true"></div>
 
+  <script src="./bg-canvas.js"></script>
   <script src="./login.js"></script>
 </body>
 </html>

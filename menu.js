@@ -278,7 +278,7 @@
     return options;
   }
 
-  // --- Builders de conteúdo dos 7 modais ---
+  // --- Builders de conteúdo dos modais ---
 
   function renderTransferir() {
     const inputDestino = h('input', {
@@ -889,6 +889,62 @@
     }
   }
 
+  async function renderLeaderboard() {
+    const listWrap = h(
+      'div',
+      { class: 'card-list' },
+      h('p', { class: 'modal-note' }, 'Consultando o tesouro imperial...')
+    );
+
+    modalBody.append(
+      h('p', { class: 'modal-note' }, 'Ranking oficial dos guerreiros por saldo em dracmas-reais (Dρ).'),
+      listWrap
+    );
+
+    try {
+      const res = await fetch(`${API_URL}/api/leaderboard`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erro ao carregar ranking.');
+
+      const rows = data.leaderboard || [];
+      listWrap.replaceChildren();
+
+      if (rows.length === 0) {
+        listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum guerreiro registrado ainda.'));
+        return;
+      }
+
+      rows.forEach((entry) => {
+        const isMe = entry.username.toLowerCase() === currentUsername.toLowerCase();
+        listWrap.appendChild(
+          h(
+            'div',
+            {
+              class: 'item-card',
+              style: isMe ? 'border-color: var(--gold-bright); background: rgba(214, 162, 76, 0.12);' : '',
+            },
+            h(
+              'div',
+              { class: 'item-meta' },
+              h('strong', { class: 'item-title' }, `#${entry.rank} — ${entry.username}${isMe ? ' (você)' : ''}`),
+              h('span', { class: 'item-sub' }, entry.role === 'admin' ? 'Administrador' : 'Cidadão')
+            ),
+            h(
+              'div',
+              { class: 'item-right' },
+              h('span', { class: 'item-price' }, formatDracma(entry.balance))
+            )
+          )
+        );
+      });
+    } catch (err) {
+      listWrap.replaceChildren(
+        h('p', { class: 'modal-note' }, err.message || 'Erro ao consultar o ranking.')
+      );
+      setFeedback('Não foi possível carregar o leaderboard.', 'error');
+    }
+  }
+
   const ACTIONS = {
     transferir: { kicker: 'Remessa Oficial · .pay', title: 'Transferir', render: renderTransferir },
     investir: { kicker: 'Capital de Esparta', title: 'Investir', render: renderInvestir },
@@ -897,6 +953,7 @@
     anunciar: { kicker: 'Mural da Ágora', title: 'Anunciar', render: renderAnunciar },
     registro: { kicker: 'archeía-synallagón', title: 'Registro de transações', render: renderRegistro },
     noticias: { kicker: 'Portal do Império Espartano', title: 'Notícias econômicas', render: renderNoticias },
+    leaderboard: { kicker: 'Glória de Esparta', title: 'Ranking de Guerreiros', render: renderLeaderboard },
   };
 
   function openActionModal(actionKey) {

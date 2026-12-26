@@ -24,12 +24,15 @@
         </div>
       </div>
 
-      <div class="hud-grid">
-        <div class="hud-card" aria-live="polite">
-          <span class="hud-text" id="logged-user">Guerreiro logado: ...</span>
+      <div class="hud-bar" aria-live="polite">
+        <div class="hud-stat">
+          <span class="hud-label">Guerreiro logado</span>
+          <strong class="hud-value" id="logged-user">...</strong>
         </div>
-        <div class="hud-card hud-card--gold" aria-live="polite">
-          <span class="hud-text" id="user-balance">Saldo: Dρ — (dracmas-reais)</span>
+        <div class="hud-divider" aria-hidden="true"></div>
+        <div class="hud-stat hud-stat--balance">
+          <span class="hud-label">Saldo disponível</span>
+          <strong class="hud-value hud-value--gold" id="user-balance">Dρ —</strong>
         </div>
       </div>
     </header>

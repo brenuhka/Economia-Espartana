@@ -104,12 +104,12 @@
   }
 
   function updateUserUI(username) {
-    loggedUserEl.textContent = `Guerreiro logado: ${username || '—'}`;
+    loggedUserEl.textContent = username || '—';
   }
 
   function updateBalanceUI(balance) {
     const formatted = new Intl.NumberFormat('pt-BR').format(Number(balance) || 0);
-    balanceEl.textContent = `Saldo: ${CURRENCY.symbol} ${formatted} (${CURRENCY.plural})`;
+    balanceEl.textContent = `${CURRENCY.symbol} ${formatted}`;
   }
 
   function getToken() {

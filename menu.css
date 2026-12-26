@@ -709,9 +709,8 @@ body.is-exiting .fade-layer {
   }
 
   .cart-fab {
-    width: calc(100vw - 2rem);
-    padding: 0.78rem 1rem;
-    font-size: 0.82rem;
+    padding: 0.65rem 0.92rem;
+    font-size: 0.78rem;
   }
 
 
@@ -744,14 +743,12 @@ body.is-exiting .fade-layer {
   position: fixed;
   bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
   left: max(1rem, env(safe-area-inset-left, 1rem));
-  width: min(360px, calc(100vw - 2rem));
   z-index: 30;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  padding: 0.82rem 1.15rem;
-  border-radius: 7px;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
   border: 1px solid var(--gold-bright);
   background: linear-gradient(180deg, rgba(207, 148, 64, 0.96) 0%, rgba(153, 98, 33, 0.96) 100%);
   color: #fff8ea;

@@ -57,7 +57,7 @@
 
   const loggedUserEl = document.getElementById('logged-user');
   const balanceEl = document.getElementById('user-balance');
-  const actionButtons = document.querySelectorAll('.menu-btn[data-action], .hotspot-btn[data-action], .cart-fab[data-action]');
+  const actionButtons = document.querySelectorAll('.menu-btn[data-action], .rail-btn[data-action], .hotspot-btn[data-action], .cart-fab[data-action]');
   const btnLogout = document.getElementById('btn-logout');
   const btnMap = document.getElementById('btn-map');
   const btnAdmin = document.getElementById('btn-admin');
@@ -1429,6 +1429,69 @@
       balanceEl.textContent = `Saldo: ${CURRENCY.symbol} erro ao carregar`;
     }
   }
+
+// 1. Declara a função aqui (antes do init)
+  async function loadHomeNews() {
+    const wrap = document.getElementById('home-news-list');
+    if (!wrap) return;
+    try {
+      const res = await fetch(`${API_URL}/api/news`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erro ao carregar notícias.');
+      const items = (data.news || []).slice(0, 3);
+      wrap.replaceChildren();
+      if (items.length === 0) {
+        wrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhuma manchete publicada ainda.'));
+        return;
+      }
+      items.forEach((news) => {
+        const hasImg = Boolean(news.image_url);
+        wrap.appendChild(
+          h(
+            'a',
+            {
+              href: `./noticia.html?id=${encodeURIComponent(news.id)}`,
+              class: hasImg ? 'news-card' : 'news-card news-card--no-img',
+            },
+            hasImg ? h('img', { src: news.image_url, alt: news.title, class: 'news-thumb', loading: 'lazy' }) : null,
+            h(
+              'div',
+              { class: 'news-copy' },
+              h('strong', { class: 'item-title' }, news.title),
+              h('span', { class: 'item-sub' }, news.summary),
+              h('span', { class: 'news-read' }, 'Ler notícia completa →')
+            )
+          )
+        );
+      });
+    } catch {
+      wrap.replaceChildren(h('p', { class: 'modal-note' }, 'Não foi possível carregar as notícias agora.'));
+    }
+  }
+
+  async function init() {
+    if (!getToken()) {
+      clearSessionAndRedirect();
+      return;
+    }
+
+    currentUsername = getUsuarioLogado();
+    updateUserUI(currentUsername || '...');
+
+    // 2. Chama a função aqui (dentro do init)
+    loadHomeNews();
+
+    try {
+      const info = await getSaldo();
+      updateBalanceUI(info.saldo);
+    } catch (err) {
+      if (err.status === 401) return;
+      balanceEl.textContent = `Saldo: ${CURRENCY.symbol} erro ao carregar`;
+    }
+  }
+
+  init();
+})();
 
   init();
 })();

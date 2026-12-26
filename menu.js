@@ -976,11 +976,26 @@
       const res = await fetch(`${API_URL}/api/shop`);
       if (res.ok) {
         const data = await res.json();
+        const minted = Number(
+          data.total_minted ?? data.minted_total ?? data.circulating_supply ?? data.total_supply
+        );
+        const baseline = Number(
+          data.baseline_supply ?? data.base_supply ?? BASE_MONEY_SUPPLY
+        );
+        if (Number.isFinite(minted) && minted >= 0 && Number.isFinite(baseline) && baseline > 0) {
+          const factor = Math.max(1.0, minted / baseline);
+          currentInflation = {
+            factor,
+            totalSupply: minted,
+            source: 'emissão',
+          };
+          return currentInflation;
+        }
         const rate = Number(data.inflation_rate);
         if (Number.isFinite(rate)) {
           currentInflation = {
-            factor: Math.max(0.1, 1 + rate / 100),
-            totalSupply: BASE_MONEY_SUPPLY,
+            factor: Math.max(1.0, 1 + rate / 100),
+            totalSupply: Number.isFinite(minted) && minted >= 0 ? minted : 0,
             source: 'api',
           };
           return currentInflation;
@@ -996,11 +1011,11 @@
         const data = await res.json();
         const rows = data.leaderboard || [];
         const total = rows.reduce((acc, r) => acc + (Number(r.balance) || 0), 0);
-        const factor = Math.max(0.5, total / BASE_MONEY_SUPPLY);
+        const factor = Math.max(1.0, total / BASE_MONEY_SUPPLY);
         currentInflation = {
-          factor: total > 0 ? factor : 1.0,
-          totalSupply: total || BASE_MONEY_SUPPLY,
-          source: 'leaderboard',
+          factor,
+          totalSupply: total,
+          source: 'circulação',
         };
         return currentInflation;
       }

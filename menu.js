@@ -673,7 +673,7 @@
     );
   }
 
-  function renderAnunciar() {
+function renderAnunciar() {
     const inputTitulo = h('input', {
       type: 'text',
       maxlength: '60',
@@ -700,6 +700,48 @@
       required: true,
     });
     const submitBtn = h('button', { type: 'submit', class: 'action-btn' }, 'Publicar anúncio');
+    const listWrap = h('div', { class: 'card-list' });
+
+    const loadAds = async () => {
+      listWrap.replaceChildren(h('p', { class: 'modal-note' }, 'Carregando mural...'));
+      try {
+        const res = await fetch(`${API_URL}/api/ads`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Erro ao carregar anúncios.');
+
+        const ads = data.ads || [];
+        listWrap.replaceChildren();
+        if (ads.length === 0) {
+          listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum anúncio publicado ainda.'));
+          return;
+        }
+
+        ads.forEach((anuncio) => {
+          const precoTexto = anuncio.price !== null && anuncio.price !== undefined
+            ? formatDracma(anuncio.price)
+            : 'A combinar';
+
+          listWrap.appendChild(
+            h(
+              'div',
+              { class: 'item-card item-card--stack' },
+              h(
+                'div',
+                { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
+                h('strong', { class: 'item-title' }, anuncio.title),
+                h('span', { class: 'item-price' }, precoTexto)
+              ),
+              h('span', { class: 'item-sub' }, anuncio.description),
+              h('span', { class: 'item-sub' }, `${anuncio.category} · por @${anuncio.author}`)
+            )
+          );
+        });
+      } catch (err) {
+        listWrap.replaceChildren(
+          h('p', { class: 'modal-note' }, err.message || 'Não foi possível carregar o mural.')
+        );
+      }
+    };
 
     const form = h(
       'form',
@@ -707,22 +749,35 @@
         class: 'modal-form',
         onSubmit: async (event) => {
           event.preventDefault();
-          const titulo = inputTitulo.value.trim();
-          const descricao = inputDesc.value.trim();
-          if (!titulo || !descricao) {
+          const title = inputTitulo.value.trim();
+          const description = inputDesc.value.trim();
+          if (!title || !description) {
             setFeedback('Preencha título e descrição do anúncio.', 'error');
             return;
           }
+
           submitBtn.disabled = true;
-          setFeedback('Enviando anúncio à ágora...', 'info');
-          const res = await enviarTransacao('anunciar', {
-            titulo,
-            categoria: selectCat.value,
-            preco: Number(inputPreco.value) || null,
-            descricao,
-          });
-          setFeedback(res.message, res.ok ? 'success' : 'error');
-          submitBtn.disabled = false;
+          setFeedback('Publicando anúncio no mural...', 'info');
+          try {
+            await apiFetch('/api/ads', {
+              method: 'POST',
+              body: JSON.stringify({
+                title,
+                category: selectCat.value,
+                price: inputPreco.value === '' ? null : Number(inputPreco.value),
+                description,
+              }),
+            });
+            setFeedback('Anúncio publicado com sucesso!', 'success');
+            form.reset();
+            await loadAds();
+          } catch (err) {
+            if (err.status !== 401) {
+              setFeedback(err.message || 'Erro ao publicar anúncio.', 'error');
+            }
+          } finally {
+            submitBtn.disabled = false;
+          }
         },
       },
       h('label', { class: 'field' }, h('span', {}, 'Título'), inputTitulo),
@@ -736,30 +791,14 @@
       submitBtn
     );
 
-    const listWrap = h('div', { class: 'card-list' });
-    MOCK_DATA.anuncios.forEach((anuncio) => {
-      listWrap.appendChild(
-        h(
-          'div',
-          { class: 'item-card item-card--stack' },
-          h(
-            'div',
-            { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
-            h('strong', { class: 'item-title' }, anuncio.titulo),
-            h('span', { class: 'item-price' }, formatDracma(anuncio.preco))
-          ),
-          h('span', { class: 'item-sub' }, anuncio.descricao),
-          h('span', { class: 'item-sub' }, `${anuncio.categoria} · por @${anuncio.autor}`)
-        )
-      );
-    });
-
     modalBody.append(
       form,
       h('hr', { class: 'section-divider' }),
       h('span', { class: 'badge-label' }, 'Mural recente'),
       listWrap
     );
+
+    loadAds();
   }
 
   function renderRegistro() {

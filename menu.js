@@ -1023,8 +1023,6 @@
     return currentInflation;
   }
 
-  }
-
   async function renderLoja() {
     let section = 'tesouro'; // 'tesouro' | 'mercado'
     let sub = 'propriedades'; // tesouro: 'propriedades' | nome da categoria dinâmica

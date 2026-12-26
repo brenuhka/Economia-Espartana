@@ -998,5 +998,11 @@ body.is-exiting .fade-layer {
     line-height: 1.1;
     text-align: center;
     color: var(--text-main);
+
+    .cart-fab {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+
   }
+}
 }

@@ -972,56 +972,35 @@
   }
 
   async function fetchInflation() {
+    let totalCirculante = 0;
+    try {
+      const lbRes = await fetch(`${API_URL}/api/leaderboard`);
+      if (lbRes.ok) {
+        const lbData = await lbRes.json();
+        const rows = lbData.leaderboard || [];
+        totalCirculante = rows.reduce((acc, r) => acc + (Number(r.balance) || 0), 0);
+      }
+    } catch {}
+
     try {
       const res = await fetch(`${API_URL}/api/shop`);
       if (res.ok) {
         const data = await res.json();
-        const minted = Number(
-          data.total_minted ?? data.minted_total ?? data.circulating_supply ?? data.total_supply
-        );
-        const baseline = Number(
-          data.baseline_supply ?? data.base_supply ?? BASE_MONEY_SUPPLY
-        );
+        const minted = Number(data.total_minted ?? data.minted_total ?? data.circulating_supply ?? data.total_supply);
+        const baseline = Number(data.baseline_supply ?? data.base_supply ?? BASE_MONEY_SUPPLY);
         if (Number.isFinite(minted) && minted >= 0 && Number.isFinite(baseline) && baseline > 0) {
-          const factor = Math.max(1.0, minted / baseline);
-          currentInflation = {
-            factor,
-            totalSupply: minted,
-            source: 'emissão',
-          };
+          currentInflation = { factor: Math.max(1.0, minted / baseline), totalSupply: minted, source: "emissão" };
           return currentInflation;
         }
         const rate = Number(data.inflation_rate);
         if (Number.isFinite(rate)) {
-          currentInflation = {
-            factor: Math.max(1.0, 1 + rate / 100),
-            totalSupply: Number.isFinite(minted) && minted >= 0 ? minted : 0,
-            source: 'api',
-          };
+          currentInflation = { factor: Math.max(1.0, 1 + rate / 100), totalSupply: totalCirculante, source: totalCirculante > 0 ? "circulação" : "api" };
           return currentInflation;
         }
       }
-    } catch {
-      // Fallback via leaderboard
-    }
+    } catch {}
 
-    try {
-      const res = await fetch(`${API_URL}/api/leaderboard`);
-      if (res.ok) {
-        const data = await res.json();
-        const rows = data.leaderboard || [];
-        const total = rows.reduce((acc, r) => acc + (Number(r.balance) || 0), 0);
-        const factor = Math.max(1.0, total / BASE_MONEY_SUPPLY);
-        currentInflation = {
-          factor,
-          totalSupply: total,
-          source: 'circulação',
-        };
-        return currentInflation;
-      }
-    } catch {
-      // mantém padrão
-    }
+    currentInflation = { factor: Math.max(1.0, totalCirculante / BASE_MONEY_SUPPLY), totalSupply: totalCirculante, source: "circulação" };
     return currentInflation;
   }
 
@@ -1052,10 +1031,10 @@
     const renderInflationBanner = () => {
       const pct = ((currentInflation.factor - 1) * 100).toFixed(1);
       const sinal = Number(pct) >= 0 ? `+${pct}%` : `${pct}%`;
-      const fonte = currentInflation.source === 'api' ? 'oficial' : 'baseada na circulação';
+      const fonte = currentInflation.source === "emissão" ? "emissão oficial" : "em circulação";
       inflationEl.replaceChildren(
-        h('span', {}, 'Inflação automática ', h('strong', {}, `${currentInflation.factor.toFixed(2)}x (${sinal})`)),
-        h('span', { class: 'item-sub' }, `Base em circulação (${fonte}): ${formatDracma(currentInflation.totalSupply)}`)
+        h("span", {}, "Inflação automática ", h("strong", {}, `${currentInflation.factor.toFixed(2)}x (${sinal})`)),
+        h("span", { class: "item-sub" }, `Base (${fonte}): ${formatDracma(currentInflation.totalSupply)}`)
       );
     };
 

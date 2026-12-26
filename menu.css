@@ -704,6 +704,16 @@ body.is-exiting .fade-layer {
     grid-template-columns: 1fr;
   }
 
+  .terminal-shell {
+    padding-bottom: 5.5rem;
+  }
+
+  .cart-fab {
+    padding: 0.65rem 0.92rem;
+    font-size: 0.78rem;
+  }
+
+
   .item-card {
     flex-direction: column;
     align-items: flex-start;
@@ -731,9 +741,9 @@ body.is-exiting .fade-layer {
 /* Botão flutuante da Loja (canto inferior esquerdo) */
 .cart-fab {
   position: fixed;
-  bottom: 1.15rem;
-  left: 1.15rem;
-  z-index: 16;
+  bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+  left: max(1rem, env(safe-area-inset-left, 1rem));
+  z-index: 30;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;

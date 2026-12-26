@@ -973,14 +973,14 @@
 
   async function fetchInflation() {
     try {
-      const res = await fetch(`${API_URL}/api/inflation`);
+      const res = await fetch(`${API_URL}/api/shop`);
       if (res.ok) {
         const data = await res.json();
-        const factor = Number(data.factor ?? data.multiplier);
-        if (Number.isFinite(factor) && factor > 0) {
+        const rate = Number(data.inflation_rate);
+        if (Number.isFinite(rate)) {
           currentInflation = {
-            factor,
-            totalSupply: Number(data.total_supply ?? data.moneySupply) || BASE_MONEY_SUPPLY,
+            factor: Math.max(0.1, 1 + rate / 100),
+            totalSupply: BASE_MONEY_SUPPLY,
             source: 'api',
           };
           return currentInflation;
@@ -1163,7 +1163,30 @@
       }
 
       if (section === 'tesouro' && sub === 'suprimentos') {
-        TREASURY_SUPPLIES.forEach((item) => {
+        contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando suprimentos do Tesouro...'));
+        let supplyItems = TREASURY_SUPPLIES;
+        try {
+          const res = await fetch(`${API_URL}/api/shop`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.items) && data.items.length > 0) {
+              supplyItems = data.items.map((it) => ({
+                id: it.id,
+                nome: it.name,
+                categoria: it.category || 'Suprimento',
+                basePrice: Number(it.base_price ?? it.price) || 0,
+                adjustedPrice: Number(it.adjusted_price ?? it.price) || 0,
+                stock: Number(it.stock ?? 0),
+                detalhe: it.description || 'Item oficial do Tesouro.',
+              }));
+            }
+          }
+        } catch {
+          // usa catálogo local de fallback
+        }
+        contentWrap.replaceChildren();
+        supplyItems.forEach((item) => {
+          const precoFinal = item.adjustedPrice ? item.adjustedPrice : applyInflation(item.basePrice);
           const precoFinal = applyInflation(item.basePrice);
           const btn = h(
             'button',
@@ -1287,7 +1310,6 @@
 
   const ACTIONS = {
     transferir: { kicker: 'Remessa Oficial · .pay', title: 'Transferir', render: renderTransferir },
-    investir: { kicker: 'Capital de Esparta', title: 'Investir', render: renderInvestir },
     comprar: { kicker: 'Mercado do Império', title: 'Comprar', render: renderComprar },
     vender: { kicker: 'Mercado do Império', title: 'Vender', render: renderVender },
     anunciar: { kicker: 'Mural da Ágora', title: 'Anunciar', render: renderAnunciar },

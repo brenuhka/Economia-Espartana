@@ -1187,7 +1187,6 @@
         contentWrap.replaceChildren();
         supplyItems.forEach((item) => {
           const precoFinal = item.adjustedPrice ? item.adjustedPrice : applyInflation(item.basePrice);
-          const precoFinal = applyInflation(item.basePrice);
           const btn = h(
             'button',
             {

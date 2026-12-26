@@ -2,7 +2,7 @@
   'use strict';
 
   // Troque pela URL do Render quando publicar o back-end
-  const API_URL = 'http://localhost:3000';
+  const API_URL = 'https://economia-espartana.onrender.com';
 
   const STORAGE_KEYS = {
     session: 'tme_session',

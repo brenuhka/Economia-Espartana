@@ -132,6 +132,14 @@ app.post('/api/register', async (req, res) => {
       return res.status(400).json({ error: 'Senha deve ter entre 4 e 128 caracteres.' });
     }
 
+    // Impede nomes duplicados mesmo com maiúsculas/minúsculas diferentes (ex: Brenuhka vs brenuhka)
+    const existingUser = db
+      .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1')
+      .get(username);
+    if (existingUser) {
+      return res.status(409).json({ error: 'Este guerreiro já está registrado.' });
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
 
     // Se ainda não houver nenhum admin, o primeiro usuário registrado recebe role = 'admin'
@@ -168,7 +176,7 @@ app.post('/api/login', async (req, res) => {
     }
 
     const row = db
-      .prepare('SELECT id, username, password_hash, balance, role FROM users WHERE username = ?')
+      .prepare('SELECT id, username, password_hash, balance, role FROM users WHERE LOWER(username) = LOWER(?)')
       .get(username);
 
     if (!row || row.role === 'tesouro') {
@@ -269,6 +277,28 @@ app.get('/api/shop', (_req, res) => {
   }
 });
 
+// GET /api/leaderboard — ranking de guerreiros por saldo
+app.get('/api/leaderboard', (_req, res) => {
+  try {
+    const rows = db
+      .prepare(
+        "SELECT id, username, balance, role FROM users WHERE role != 'tesouro' ORDER BY balance DESC, username ASC"
+      )
+      .all();
+
+    return res.json({
+      ...CURRENCY_META,
+      leaderboard: rows.map((row, idx) => ({
+        rank: idx + 1,
+        ...publicUser(row),
+      })),
+    });
+  } catch (err) {
+    console.error('[GET /api/leaderboard]', err);
+    return res.status(500).json({ error: 'Erro ao carregar leaderboard.' });
+  }
+});
+
 // ==================== ROTAS AUTENTICADAS ====================
 
 // GET /api/me (protegida)
@@ -287,7 +317,7 @@ const executeTransfer = db.transaction((senderId, receiverUsername, amount, desc
   }
 
   const receiver = db
-    .prepare('SELECT id, username, balance FROM users WHERE username = ?')
+    .prepare('SELECT id, username, balance FROM users WHERE LOWER(username) = LOWER(?)')
     .get(receiverUsername);
 
   if (!receiver) {
@@ -585,6 +615,111 @@ app.post('/api/properties/buy', authMiddleware, (req, res) => {
 });
 
 // ==================== ROTAS EXCLUSIVAS DE ADMIN ====================
+
+// POST /api/admin/mint — imprimir dracmas-reais e enviar para uma conta pelo nome
+app.post('/api/admin/mint', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const targetUsername = String(req.body?.username || '').trim().replace(/^@(?![Tt]esouro)/, '');
+    const amount = parseAmount(req.body?.amount);
+    const description = String(req.body?.description || '').trim().slice(0, 160) || 'Emissão oficial do Tesouro Imperial';
+
+    if (!targetUsername) {
+      return res.status(400).json({ error: 'Informe o nome do guerreiro.' });
+    }
+    if (!amount) {
+      return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
+    }
+
+    const mintTx = db.transaction(() => {
+      const target = db
+        .prepare('SELECT id, username, balance, role FROM users WHERE LOWER(username) = LOWER(?)')
+        .get(targetUsername);
+      if (!target) {
+        throw httpError(404, `Guerreiro "${targetUsername}" não encontrado.`);
+      }
+
+      db.prepare('UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?').run(amount, target.id);
+      const txInfo = db
+        .prepare(
+          'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)'
+        )
+        .run('Casa da Moeda (Admin)', target.username, amount, 'mint', description);
+
+      const updated = db
+        .prepare('SELECT id, username, balance, role FROM users WHERE id = ?')
+        .get(target.id);
+      const tx = db
+        .prepare('SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?')
+        .get(txInfo.lastInsertRowid);
+
+      return { user: publicUser(updated), transaction: { ...tx, protocolo: `AS-${tx.id}` } };
+    });
+
+    const result = mintTx();
+    return res.status(201).json({ ok: true, ...result, ...CURRENCY_META });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('[POST /api/admin/mint]', err);
+    return res.status(500).json({ error: 'Erro ao imprimir dracmas-reais.' });
+  }
+});
+
+// POST /api/admin/burn — retirar dracmas-reais de uma conta pelo nome
+app.post('/api/admin/burn', authMiddleware, adminMiddleware, (req, res) => {
+  try {
+    const targetUsername = String(req.body?.username || '').trim().replace(/^@(?![Tt]esouro)/, '');
+    const amount = parseAmount(req.body?.amount);
+    const description = String(req.body?.description || '').trim().slice(0, 160) || 'Retirada administrativa do Tesouro Imperial';
+
+    if (!targetUsername) {
+      return res.status(400).json({ error: 'Informe o nome do guerreiro.' });
+    }
+    if (!amount) {
+      return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
+    }
+
+    const burnTx = db.transaction(() => {
+      const target = db
+        .prepare('SELECT id, username, balance, role FROM users WHERE LOWER(username) = LOWER(?)')
+        .get(targetUsername);
+      if (!target) {
+        throw httpError(404, `Guerreiro "${targetUsername}" não encontrado.`);
+      }
+      if (target.balance < amount) {
+        throw httpError(400, `Saldo insuficiente na conta de "${target.username}" (atual: Dρ ${Number(target.balance).toFixed(2)}).`);
+      }
+
+      const debit = db
+        .prepare('UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?')
+        .run(amount, target.id, amount);
+      if (debit.changes !== 1) {
+        throw httpError(400, 'Não foi possível debitar o valor informado.');
+      }
+
+      const txInfo = db
+        .prepare(
+          'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)'
+        )
+        .run(target.username, 'Casa da Moeda (Admin)', amount, 'burn', description);
+
+      const updated = db
+        .prepare('SELECT id, username, balance, role FROM users WHERE id = ?')
+        .get(target.id);
+      const tx = db
+        .prepare('SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?')
+        .get(txInfo.lastInsertRowid);
+
+      return { user: publicUser(updated), transaction: { ...tx, protocolo: `AS-${tx.id}` } };
+    });
+
+    const result = burnTx();
+    return res.status(200).json({ ok: true, ...result, ...CURRENCY_META });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('[POST /api/admin/burn]', err);
+    return res.status(500).json({ error: 'Erro ao retirar dracmas-reais.' });
+  }
+});
 
 // PUT /api/admin/settings
 app.put('/api/admin/settings', authMiddleware, adminMiddleware, (req, res) => {

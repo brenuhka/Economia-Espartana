@@ -993,7 +993,7 @@
         const baseline = Number(
           data.baseline_supply ?? data.base_supply ?? BASE_MONEY_SUPPLY
         );
-        if (Number.isFinite(minted) && minted >= 0 && Number.isFinite(baseline) && baseline > 0) {
+        if (Number.isFinite(minted) && minted > 0 && Number.isFinite(baseline) && baseline > 0) {
           currentInflation = {
             factor: Math.max(1.0, minted / baseline),
             totalSupply: minted,
@@ -1002,7 +1002,8 @@
           return currentInflation;
         }
         const rate = Number(data.inflation_rate);
-        if (Number.isFinite(rate)) {
+        // Só usa o inflation_rate da API se ele for maior que 0
+        if (Number.isFinite(rate) && rate > 0) {
           currentInflation = {
             factor: Math.max(1.0, 1 + rate / 100),
             totalSupply: totalCirculante,
@@ -1013,12 +1014,15 @@
       }
     } catch {}
 
+// Fallback automático: usa a soma real em circulação dividida pelo BASE_MONEY_SUPPLY (10000)
     currentInflation = {
       factor: Math.max(1.0, totalCirculante / BASE_MONEY_SUPPLY),
       totalSupply: totalCirculante,
       source: 'circulação',
     };
     return currentInflation;
+  }
+
   }
 
   async function renderLoja() {

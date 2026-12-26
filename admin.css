@@ -215,6 +215,14 @@ body {
   padding: 2.2rem 1.2rem;
 }
 
+.leaderboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .form-stack {
   display: flex;
   flex-direction: column;
@@ -326,8 +334,21 @@ body {
   cursor: pointer;
 }
 
-.btn-danger-sm:hover {
+.btn-danger-lg {
+  padding: 0.65rem 1.15rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+
+.btn-danger-sm:hover:not(:disabled) {
   background: rgba(239, 124, 109, 0.25);
+}
+
+.btn-danger-sm:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .divider {
@@ -390,6 +411,7 @@ body {
   display: flex;
   gap: 0.45rem;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .tx-edit-grid {

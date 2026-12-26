@@ -21,6 +21,16 @@
   const tabButtons = document.querySelectorAll('.tab-btn');
   const tabPanels = document.querySelectorAll('.tab-panel');
 
+  // Treasury (Imprimir / Retirar) & Leaderboard
+  const treasuryUsernameInput = document.getElementById('treasury-username');
+  const treasuryAmountInput = document.getElementById('treasury-amount');
+  const treasuryDescInput = document.getElementById('treasury-description');
+  const btnMint = document.getElementById('btn-mint');
+  const btnBurn = document.getElementById('btn-burn');
+  const usersDatalist = document.getElementById('users-datalist');
+  const leaderboardList = document.getElementById('leaderboard-list');
+  const btnRefreshLeaderboard = document.getElementById('btn-refresh-leaderboard');
+
   // Settings
   const settingsForm = document.getElementById('settings-form');
   const taxRateInput = document.getElementById('tax-rate');
@@ -146,7 +156,101 @@
     });
   });
 
-  // ---- Aba 1: Impostos & Inflação ----
+  // ---- Aba 1: Casa da Moeda & Leaderboard ----
+  async function loadLeaderboard() {
+    const data = await apiFetch('/api/leaderboard');
+    const list = data.leaderboard || [];
+    leaderboardList.replaceChildren();
+    usersDatalist.replaceChildren();
+
+    if (list.length === 0) {
+      leaderboardList.appendChild(h('p', { class: 'panel-note' }, 'Nenhum guerreiro cadastrado ainda.'));
+      return;
+    }
+
+    list.forEach((user) => {
+      usersDatalist.appendChild(h('option', { value: user.username }));
+      const row = h(
+        'div',
+        { class: 'item-row' },
+        h(
+          'div',
+          { class: 'item-meta' },
+          h('strong', { class: 'item-title' }, `#${user.rank} · ${user.username}`),
+          h('span', { class: 'item-sub' }, `Função: ${user.role}`)
+        ),
+        h(
+          'div',
+          { class: 'row-actions' },
+          h('span', { class: 'item-price' }, formatDracma(user.balance)),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn-outline',
+              onClick: () => {
+                treasuryUsernameInput.value = user.username;
+                treasuryAmountInput.focus();
+              },
+            },
+            'Selecionar'
+          )
+        )
+      );
+      leaderboardList.appendChild(row);
+    });
+  }
+
+  async function runTreasuryAction(mode) {
+    const username = treasuryUsernameInput.value.trim();
+    const amount = Number(treasuryAmountInput.value);
+    const description = treasuryDescInput.value.trim();
+
+    if (!username || !Number.isFinite(amount) || amount <= 0) {
+      setStatus('Informe um guerreiro válido e um valor maior que zero.', 'error');
+      return;
+    }
+
+    const endpoint = mode === 'mint' ? '/api/admin/mint' : '/api/admin/burn';
+    const label = mode === 'mint' ? 'Imprimindo e enviando' : 'Retirando';
+
+    btnMint.disabled = true;
+    btnBurn.disabled = true;
+    setStatus(`${label} ${formatDracma(amount)} (${username})...`, 'info');
+
+    try {
+      const data = await apiFetch(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({ username, amount, description }),
+      });
+      const verb = mode === 'mint' ? 'creditado para' : 'retirado de';
+      setStatus(
+        `${formatDracma(amount)} ${verb} ${data.user.username}. Novo saldo: ${formatDracma(data.user.balance)}.`,
+        'success'
+      );
+      treasuryAmountInput.value = '';
+      treasuryDescInput.value = '';
+      await Promise.all([loadLeaderboard(), loadTransactions()]);
+    } catch (err) {
+      if (err.status !== 401) setStatus(err.message, 'error');
+    } finally {
+      btnMint.disabled = false;
+      btnBurn.disabled = false;
+    }
+  }
+
+  btnMint.addEventListener('click', () => runTreasuryAction('mint'));
+  btnBurn.addEventListener('click', () => runTreasuryAction('burn'));
+  btnRefreshLeaderboard.addEventListener('click', async () => {
+    try {
+      await loadLeaderboard();
+      setStatus('Leaderboard atualizado.', 'info');
+    } catch (err) {
+      if (err.status !== 401) setStatus(err.message, 'error');
+    }
+  });
+
+  // ---- Aba 2: Impostos & Inflação ----
   async function loadSettings() {
     const data = await apiFetch('/api/settings');
     taxRateInput.value = String(data.tax_rate ?? 5);
@@ -174,7 +278,7 @@
     }
   });
 
-  // ---- Aba 2: Notícias ----
+  // ---- Aba 3: Notícias ----
   newsImageFileInput.addEventListener('change', () => {
     const file = newsImageFileInput.files && newsImageFileInput.files[0];
     if (!file) return;
@@ -284,7 +388,7 @@
     }
   });
 
-  // ---- Aba 3: Loja Imperial ----
+  // ---- Aba 4: Loja Imperial ----
   async function loadShop() {
     const data = await apiFetch('/api/shop');
     const items = data.items || [];
@@ -353,7 +457,7 @@
     }
   });
 
-  // ---- Aba 4: Registros (archeía-synallagón) ----
+  // ---- Aba 5: Registros (archeía-synallagón) ----
   async function loadTransactions() {
     const data = await apiFetch('/api/transactions?scope=all&limit=100');
     const rows = data.transactions || [];
@@ -432,7 +536,7 @@
       accessGuard.hidden = true;
       adminContent.hidden = false;
 
-      await Promise.all([loadSettings(), loadNews(), loadShop(), loadTransactions()]);
+      await Promise.all([loadLeaderboard(), loadSettings(), loadNews(), loadShop(), loadTransactions()]);
     } catch (err) {
       if (err.status === 401) return;
       guardMsg.textContent = err.message || 'Erro ao conectar ao servidor.';

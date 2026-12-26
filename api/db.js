@@ -3,11 +3,10 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
+const { createClient } = require('@libsql/client');
 const bcrypt = require('bcryptjs');
 
 const TREASURY_USERNAME = '@Tesouro Monetário Espartano';
-const DB_PATH = path.join(__dirname, 'tesouro.db');
 const MAP_DATA_PATH = path.join(__dirname, '..', 'dados-mapa.json');
 
 const AVAILABLE_OWNERS = new Set([
@@ -17,21 +16,39 @@ const AVAILABLE_OWNERS = new Set([
   TREASURY_USERNAME,
 ]);
 
-const db = new Database(DB_PATH);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+const url = process.env.TURSO_DATABASE_URL || `file:${path.join(__dirname, 'tesouro.db')}`;
+const authToken = process.env.TURSO_AUTH_TOKEN || undefined;
 
-function initSchema() {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
+if (!process.env.TURSO_DATABASE_URL) {
+  console.warn('[AVISO] TURSO_DATABASE_URL não definida — usando arquivo local tesouro.db apenas para desenvolvimento.');
+}
+
+const db = createClient({ url, authToken });
+
+async function queryAll(sql, args = []) {
+  const res = await db.execute({ sql, args });
+  return res.rows;
+}
+
+async function queryOne(sql, args = []) {
+  const res = await db.execute({ sql, args });
+  return res.rows[0] || null;
+}
+
+async function execute(sql, args = []) {
+  return db.execute({ sql, args });
+}
+
+async function initSchema() {
+  await db.batch([
+    `CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT NOT NULL UNIQUE COLLATE NOCASE,
       password_hash TEXT NOT NULL,
       balance REAL NOT NULL DEFAULT 0,
       role TEXT NOT NULL DEFAULT 'cidadao'
-    );
-
-    CREATE TABLE IF NOT EXISTS transactions (
+    )`,
+    `CREATE TABLE IF NOT EXISTS transactions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       sender TEXT NOT NULL,
       receiver TEXT NOT NULL,
@@ -39,9 +56,8 @@ function initSchema() {
       type TEXT NOT NULL,
       description TEXT DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-
-    CREATE TABLE IF NOT EXISTS properties (
+    )`,
+    `CREATE TABLE IF NOT EXISTS properties (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       category TEXT NOT NULL CHECK (category IN ('casa', 'fazenda', 'lote')),
@@ -49,14 +65,12 @@ function initSchema() {
       owner TEXT NOT NULL DEFAULT '${TREASURY_USERNAME}',
       price_or_rent REAL NOT NULL,
       yield_or_detail TEXT DEFAULT ''
-    );
-
-    CREATE TABLE IF NOT EXISTS settings (
+    )`,
+    `CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS news (
+    )`,
+    `CREATE TABLE IF NOT EXISTS news (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
       summary TEXT NOT NULL,
@@ -64,9 +78,8 @@ function initSchema() {
       image_url TEXT DEFAULT '',
       author TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-
-    CREATE TABLE IF NOT EXISTS shop_items (
+    )`,
+    `CREATE TABLE IF NOT EXISTS shop_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       description TEXT DEFAULT '',
@@ -74,95 +87,108 @@ function initSchema() {
       category TEXT NOT NULL DEFAULT 'geral',
       stock INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-  `);
+    )`,
+  ], 'write');
 }
 
-function ensureTreasuryAccount() {
-  const existing = db
-    .prepare('SELECT id FROM users WHERE username = ?')
-    .get(TREASURY_USERNAME);
+async function ensureTreasuryAccount() {
+  const existing = await queryOne(
+    'SELECT id FROM users WHERE username = ?',
+    [TREASURY_USERNAME]
+  );
 
   if (!existing) {
-    // Senha aleatória inutilizável: conta de sistema não permite login
-    const lockedHash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
-    db.prepare(
-      'INSERT INTO users (username, password_hash, balance, role) VALUES (?, ?, 0, ?)'
-    ).run(TREASURY_USERNAME, lockedHash, 'tesouro');
+    const lockedHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+    await execute(
+      'INSERT INTO users (username, password_hash, balance, role) VALUES (?, ?, 0, ?)',
+      [TREASURY_USERNAME, lockedHash, 'tesouro']
+    );
   }
 }
 
-function seedSettings() {
-  const insert = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
-  insert.run('tax_rate', '5');
-  insert.run('inflation_rate', '0');
+async function seedSettings() {
+  await db.batch([
+    { sql: 'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', args: ['tax_rate', '5'] },
+    { sql: 'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', args: ['inflation_rate', '0'] },
+  ], 'write');
 }
 
-function seedNewsIfEmpty() {
-  const { total } = db.prepare('SELECT COUNT(*) AS total FROM news').get();
-  if (total > 0) return;
+async function seedNewsIfEmpty() {
+  const row = await queryOne('SELECT COUNT(*) AS total FROM news');
+  if (Number(row?.total || 0) > 0) return;
 
-  const insert = db.prepare(
-    'INSERT INTO news (title, summary, content, image_url, author) VALUES (?, ?, ?, ?, ?)'
-  );
-  insert.run(
-    'Safra das Clareiras supera expectativa do Império',
-    'As Fazendas 1–9 registraram colheita acima da média, elevando o retorno previsto das cotas agrícolas.',
-    'O Tesouro Monetário Espartano informa que a produção agrícola das Clareiras superou as projeções do último ciclo. O excedente de grãos, oliveiras e azeite fortalece as reservas do Império Espartano e estabiliza o poder de compra da dracma-real (Dρ) nos mercados locais.\n\nCidadãos interessados em investir ou adquirir lotes produtivos podem consultar o mapa oficial das Clareiras diretamente pelo terminal.',
-    './assets/mapa.jpg',
-    TREASURY_USERNAME
-  );
-  insert.run(
-    'Diretriz fiscal do Tesouro Monetário Espartano',
-    'A alíquota base de transferência foi fixada em 5% para financiar a infraestrutura e as reservas imperiais.',
-    'Por determinação do conselho econômico do Império Espartano, todas as transferências entre cidadãos passam a ter a taxa imperial aplicada automaticamente no momento da liquidação.\n\nOs valores arrecadados são destinados integralmente à conta @Tesouro Monetário Espartano e ficam registrados de forma transparente no archeía-synallagón.',
-    '',
-    TREASURY_USERNAME
-  );
+  await db.batch([
+    {
+      sql: 'INSERT INTO news (title, summary, content, image_url, author) VALUES (?, ?, ?, ?, ?)',
+      args: [
+        'Safra das Clareiras supera expectativa do Império',
+        'As Fazendas 1–9 registraram colheita acima da média, elevando o retorno previsto das cotas agrícolas.',
+        'O Tesouro Monetário Espartano informa que a produção agrícola das Clareiras superou as projeções do último ciclo. O excedente de grãos, oliveiras e azeite fortalece as reservas do Império Espartano e estabiliza o poder de compra da dracma-real (Dρ) nos mercados locais.\n\nCidadãos interessados em investir ou adquirir lotes produtivos podem consultar o mapa oficial das Clareiras diretamente pelo terminal.',
+        './assets/mapa.jpg',
+        TREASURY_USERNAME,
+      ],
+    },
+    {
+      sql: 'INSERT INTO news (title, summary, content, image_url, author) VALUES (?, ?, ?, ?, ?)',
+      args: [
+        'Diretriz fiscal do Tesouro Monetário Espartano',
+        'A alíquota base de transferência foi fixada em 5% para financiar a infraestrutura e as reservas imperiais.',
+        'Por determinação do conselho econômico do Império Espartano, todas as transferências entre cidadãos passam a ter a taxa imperial aplicada automaticamente no momento da liquidação.\n\nOs valores arrecadados são destinados integralmente à conta @Tesouro Monetário Espartano e ficam registrados de forma transparente no archeía-synallagón.',
+        '',
+        TREASURY_USERNAME,
+      ],
+    },
+  ], 'write');
 }
 
-function seedShopIfEmpty() {
-  const { total } = db.prepare('SELECT COUNT(*) AS total FROM shop_items').get();
-  if (total > 0) return;
+async function seedShopIfEmpty() {
+  const row = await queryOne('SELECT COUNT(*) AS total FROM shop_items');
+  if (Number(row?.total || 0) > 0) return;
 
-  const insert = db.prepare(
-    'INSERT INTO shop_items (name, description, price, category, stock) VALUES (?, ?, ?, ?, ?)'
-  );
-  insert.run(
-    'Escudo de Bronze Espartano',
-    'Equipamento forjado para patrulhas e cerimônias oficiais do Império.',
-    220,
-    'Equipamento',
-    15
-  );
-  insert.run(
-    'Suprimento de Azeite Imperial',
-    'Ânfora selada proveniente das Fazendas das Clareiras.',
-    45,
-    'Mantimentos',
-    40
-  );
+  await db.batch([
+    {
+      sql: 'INSERT INTO shop_items (name, description, price, category, stock) VALUES (?, ?, ?, ?, ?)',
+      args: [
+        'Escudo de Bronze Espartano',
+        'Equipamento forjado para patrulhas e cerimônias oficiais do Império.',
+        220,
+        'Equipamento',
+        15,
+      ],
+    },
+    {
+      sql: 'INSERT INTO shop_items (name, description, price, category, stock) VALUES (?, ?, ?, ?, ?)',
+      args: [
+        'Suprimento de Azeite Imperial',
+        'Ânfora selada proveniente das Fazendas das Clareiras.',
+        45,
+        'Mantimentos',
+        40,
+      ],
+    },
+  ], 'write');
 }
 
-function checkAdminBootstrap() {
+async function checkAdminBootstrap() {
   const envAdmin = String(process.env.ADMIN_USERNAME || '').trim();
   if (envAdmin) {
-    const info = db
-      .prepare("UPDATE users SET role = 'admin' WHERE username = ? AND role != 'tesouro'")
-      .run(envAdmin);
-    if (info.changes > 0) {
+    const info = await execute(
+      "UPDATE users SET role = 'admin' WHERE LOWER(username) = LOWER(?) AND role != 'tesouro'",
+      [envAdmin]
+    );
+    if (info.rowsAffected > 0) {
       console.log(`[TME DB] Usuário "${envAdmin}" promovido a admin via ADMIN_USERNAME.`);
     }
   }
 
-  const admin = db.prepare("SELECT id, username FROM users WHERE role = 'admin' LIMIT 1").get();
+  const admin = await queryOne("SELECT id, username FROM users WHERE role = 'admin' LIMIT 1");
   if (!admin) {
-    const anyCitizen = db
-      .prepare("SELECT id, username FROM users WHERE role != 'tesouro' ORDER BY id ASC LIMIT 1")
-      .get();
+    const anyCitizen = await queryOne(
+      "SELECT id, username FROM users WHERE role != 'tesouro' ORDER BY id ASC LIMIT 1"
+    );
     if (anyCitizen) {
       console.warn(
-        `[TME DB] Nenhum admin encontrado. Para promover "${anyCitizen.username}", defina ADMIN_USERNAME=${anyCitizen.username} ou execute: UPDATE users SET role = 'admin' WHERE username = '${anyCitizen.username}';`
+        `[TME DB] Nenhum admin encontrado. Defina ADMIN_USERNAME=${anyCitizen.username} no Render para promovê-lo.`
       );
     } else {
       console.log('[TME DB] Nenhum admin ainda — o primeiro cidadão registrado receberá role = "admin".');
@@ -269,48 +295,59 @@ function buildFallbackSeedProperties() {
   return items;
 }
 
-function seedPropertiesIfEmpty() {
-  const { total } = db.prepare('SELECT COUNT(*) AS total FROM properties').get();
-  if (total > 0) return;
+async function seedPropertiesIfEmpty() {
+  const row = await queryOne('SELECT COUNT(*) AS total FROM properties');
+  if (Number(row?.total || 0) > 0) return;
 
   const items = buildSeedPropertiesFromMapFile() || buildFallbackSeedProperties();
-  const insert = db.prepare(`
-    INSERT INTO properties (id, name, category, location, owner, price_or_rent, yield_or_detail)
-    VALUES (@id, @name, @category, @location, @owner, @price_or_rent, @yield_or_detail)
-  `);
-
-  const insertMany = db.transaction((rows) => {
-    for (const row of rows) {
-      insert.run(row);
-    }
-  });
-  insertMany(items);
+  const stmts = items.map((item) => ({
+    sql: `INSERT OR IGNORE INTO properties (id, name, category, location, owner, price_or_rent, yield_or_detail)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      item.id,
+      item.name,
+      item.category,
+      item.location,
+      item.owner,
+      item.price_or_rent,
+      item.yield_or_detail,
+    ],
+  }));
+  await db.batch(stmts, 'write');
 }
 
-function getSettingNumber(key, fallback = 0) {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+async function getSettingNumber(key, fallback = 0) {
+  const row = await queryOne('SELECT value FROM settings WHERE key = ?', [key]);
   if (!row) return fallback;
   const num = Number(row.value);
   return Number.isFinite(num) ? num : fallback;
 }
 
-function getSettingsMap() {
-  return {
-    tax_rate: getSettingNumber('tax_rate', 5),
-    inflation_rate: getSettingNumber('inflation_rate', 0),
-  };
+async function getSettingsMap() {
+  const [taxRate, inflationRate] = await Promise.all([
+    getSettingNumber('tax_rate', 5),
+    getSettingNumber('inflation_rate', 0),
+  ]);
+  return { tax_rate: taxRate, inflation_rate: inflationRate };
 }
 
-initSchema();
-ensureTreasuryAccount();
-seedSettings();
-seedNewsIfEmpty();
-seedShopIfEmpty();
-seedPropertiesIfEmpty();
-checkAdminBootstrap();
+async function initDb() {
+  await initSchema();
+  await ensureTreasuryAccount();
+  await seedSettings();
+  await seedNewsIfEmpty();
+  await seedShopIfEmpty();
+  await seedPropertiesIfEmpty();
+  await checkAdminBootstrap();
+  console.log('[TME DB] Banco Turso/libSQL pronto.');
+}
 
 module.exports = {
   db,
+  queryAll,
+  queryOne,
+  execute,
+  initDb,
   TREASURY_USERNAME,
   AVAILABLE_OWNERS,
   getSettingNumber,

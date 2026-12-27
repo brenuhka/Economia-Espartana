@@ -54,6 +54,20 @@
       border: 1px solid var(--border); box-shadow: 0 18px 45px rgba(0,0,0,0.65);
       background: #0b0907;
     }
+
+    .overlay-bloqueio {
+      position: absolute; inset: 0; display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      background: rgba(11, 9, 7, 0.78); backdrop-filter: blur(3px);
+      text-align: center; padding: 20px; z-index: 5;
+    }
+    .overlay-bloqueio.ativo { display: flex; }
+    .overlay-bloqueio h3 {
+      margin: 0; font-family: 'Cinzel', serif; color: var(--gold-light);
+      font-size: 20px; letter-spacing: 2px; text-transform: uppercase;
+    }
+    .overlay-bloqueio p { margin: 0; font-size: 13px; color: #e8d5b0; max-width: 360px; }
+
     canvas { display: block; width: 100%; height: auto; }
     .actions {
       margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px;
@@ -94,6 +108,12 @@
 
     <div class="canvas-wrap">
       <canvas id="mineCanvas" width="960" height="440"></canvas>
+      <div class="overlay-bloqueio" id="overlayBloqueio">
+        <h3 id="ovTitulo">Mina Bloqueada</h3>
+        <p id="ovDesc">Adquira esta propriedade para iniciar expedições.</p>
+        <button class="btn-gold" id="btnComprarMina" onclick="comprarMina()" style="display:none;">Adquirir Mina</button>
+      </div>
+
     </div>
 
     <div class="hud">
@@ -202,6 +222,34 @@
         document.getElementById('txtPicareta').textContent = `Nível ${data.picareta_nivel}`;
         document.getElementById('txtTempo').textContent = `${data.dias_expedicao} dias`;
 
+        const ov = document.getElementById("overlayBloqueio");
+        const ovTitulo = document.getElementById("ovTitulo");
+        const ovDesc = document.getElementById("ovDesc");
+        const btnComp = document.getElementById("btnComprarMina");
+        const prop = data.propriedade;
+
+        if (prop && !prop.e_dono) {
+          ov.classList.add("ativo");
+          bloquearBotoes(true);
+          ativo = false;
+          if (prop.disponivel) {
+            ovTitulo.textContent = prop.nome || "Mina Disponível";
+            ovDesc.textContent = `Esta propriedade está à venda por ${prop.preco.toFixed(2)} Dρ.`;
+            btnComp.style.display = "inline-block";
+            btnComp.textContent = `Adquirir por ${prop.preco.toFixed(2)} Dρ`;
+            setLog("Mina disponível para aquisição.");
+          } else {
+            ovTitulo.textContent = "Mina Ocupada";
+            ovDesc.textContent = `Esta mina já pertence a ${prop.owner}.`;
+            btnComp.style.display = "none";
+            setLog(`Acesso bloqueado: pertence a ${prop.owner}.`);
+          }
+          return;
+        } else {
+          ov.classList.remove("ativo");
+          btnComp.style.display = "none";
+        }
+
         numCarrinhos = data.carrinhos;
         ativo = data.em_expedicao && !data.pronta;
         if (typeof data.hora_servidor === 'number') periodo = detectarPeriodo(data.hora_servidor);
@@ -242,6 +290,20 @@
       });
       const data = await res.json();
       setLog(data.mensagem || data.erro || 'Operação concluída.');
+      if (data.ok) await carregarEstado();
+    }
+
+
+    async function comprarMina() {
+      const minaId = Number(document.getElementById("selectMina").value || 0);
+      if (!minaId) return;
+      const res = await fetch(`${API_BASE}/api/mina/comprar-mina`, {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ mina_id: minaId })
+      });
+      const data = await res.json();
+      setLog(data.mensagem || data.erro || "Operação concluída.");
       if (data.ok) await carregarEstado();
     }
 

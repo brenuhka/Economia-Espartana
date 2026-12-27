@@ -1,6 +1,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 
+const DONOS_DISPONIVEIS = new Set(['', 'tesouro', 'tme', 'governo', 'disponivel', 'disponível', 'estado', 'none', 'null']);
 const JWT_SECRET = process.env.JWT_SECRET || 'tme-dev-secret-local-change-in-production';
 
 const TEMPOS_DIAS = { 1: 7, 2: 6, 3: 5, 4: 3 };
@@ -68,6 +69,25 @@ module.exports = function criarRotasMina(db) {
     }
   }
 
+
+  function ehDisponivel(owner) {
+    if (owner === null || owner === undefined) return true;
+    return DONOS_DISPONIVEIS.has(String(owner).trim().toLowerCase());
+  }
+
+  async function obterMinaReal(minaIdx) {
+    try {
+      const r = await db.execute({
+        sql: "SELECT * FROM properties WHERE LOWER(category) IN ('extrativismo', 'mina') ORDER BY id ASC",
+        args: [],
+      });
+      const idx = Math.max(0, Number(minaIdx) - 1);
+      return r.rows[idx] || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function sortearMinerio(nivel) {
     const lista = TABELA_DROP[nivel] || TABELA_DROP[1];
     const total = lista.reduce((s, i) => s + i.peso, 0);
@@ -111,10 +131,15 @@ module.exports = function criarRotasMina(db) {
       const agora = Date.now();
       const pronta = Boolean(row.em_expedicao) && agora >= Number(row.termina_em || 0);
 
+      const prop = await obterMinaReal(minaId);
+      const disponivel = prop ? ehDisponivel(prop.owner) : false;
+      const eDono = prop ? String(prop.owner || '').toLowerCase() === String(user.username).toLowerCase() : false;
+
       res.json({
         ok: true,
         saldo: Number(user.balance || 0),
         mina_id: minaId,
+        propriedade: prop ? { id: prop.id, nome: prop.name || prop.title || ("Mina #" + minaId), preco: Number(prop.price || 0), owner: prop.owner, disponivel, e_dono: eDono } : null,
         carrinhos,
         picareta_nivel: Number(row.picareta_nivel || 1),
         dias_expedicao: TEMPOS_DIAS[carrinhos] || 7,
@@ -267,6 +292,35 @@ module.exports = function criarRotasMina(db) {
       });
 
       res.json({ ok: true, picareta_nivel: prox, mensagem: `Picareta melhorada para o Nível ${prox} por ${custo} Dρ!` });
+    } catch (err) {
+      res.status(500).json({ erro: err.message });
+    }
+  });
+
+
+  router.post('/comprar-mina', async (req, res) => {
+    try {
+      const user = await obterUsuario(req);
+      if (!user) return res.status(401).json({ erro: 'Faça login para comprar a mina.' });
+
+      const minaId = Number(req.body.mina_id || 1);
+      const prop = await obterMinaReal(minaId);
+      if (!prop) return res.status(404).json({ erro: 'Propriedade de extrativismo não encontrada no banco.' });
+      if (!ehDisponivel(prop.owner)) return res.status(400).json({ erro: 'Esta mina já pertence a outro jogador.' });
+
+      const preco = Number(prop.price || 0);
+      const d = await db.execute({
+        sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
+        args: [preco, user.id, preco],
+      });
+      if (d.rowsAffected !== 1) return res.status(400).json({ erro: `Saldo insuficiente. Precisa de ${preco} Dρ.` });
+
+      await db.execute({
+        sql: 'UPDATE properties SET owner = ? WHERE id = ?',
+        args: [String(user.username), prop.id],
+      });
+
+      res.json({ ok: true, mensagem: `Mina adquirida por ${preco} Dρ!` });
     } catch (err) {
       res.status(500).json({ erro: err.message });
     }

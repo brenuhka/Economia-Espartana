@@ -64,7 +64,26 @@ async function initSchema() {
       location TEXT NOT NULL,
       owner TEXT NOT NULL DEFAULT '${TREASURY_USERNAME}',
       price_or_rent REAL NOT NULL,
-      yield_or_detail TEXT DEFAULT ''
+      yield_or_detail TEXT DEFAULT '',
+      weekly_amount REAL NOT NULL DEFAULT 0
+    )`,
+    `CREATE TABLE IF NOT EXISTS ads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Serviços / Outros',
+      price REAL,
+      description TEXT NOT NULL,
+      author TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS economy_cycles (
+      cycle_key TEXT PRIMARY KEY,
+      ran_at TEXT NOT NULL DEFAULT (datetime('now')),
+      farm_payouts INTEGER NOT NULL DEFAULT 0,
+      house_charges INTEGER NOT NULL DEFAULT 0,
+      total_distributed REAL NOT NULL DEFAULT 0,
+      total_collected REAL NOT NULL DEFAULT 0
     )`,
     `CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
@@ -89,6 +108,14 @@ async function initSchema() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
   ], 'write');
+
+  // Migrações seguras para bancos já existentes
+  try {
+    await execute('ALTER TABLE properties ADD COLUMN weekly_amount REAL NOT NULL DEFAULT 0');
+  } catch {}
+  try {
+    await execute("ALTER TABLE ads ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+  } catch {}
 }
 
 async function ensureTreasuryAccount() {
@@ -100,7 +127,7 @@ async function ensureTreasuryAccount() {
   if (!existing) {
     const lockedHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
     await execute(
-      'INSERT INTO users (username, password_hash, balance, role) VALUES (?, ?, 0, ?)',
+      'INSERT INTO users (username, password_hash, balance, role) VALUES (?, ?, 50000, ?)',
       [TREASURY_USERNAME, lockedHash, 'tesouro']
     );
   }
@@ -110,6 +137,7 @@ async function seedSettings() {
   await db.batch([
     { sql: 'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', args: ['tax_rate', '5'] },
     { sql: 'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', args: ['inflation_rate', '0'] },
+    { sql: 'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', args: ['cycle_interval_hours', '168'] },
   ], 'write');
 }
 
@@ -212,18 +240,21 @@ function buildSeedPropertiesFromMapFile() {
     const items = [];
 
     for (const c of data.casas || []) {
+      const rent = Number(c.aluguelSemanal) || 90;
       items.push({
         id: c.id,
         name: `Casa #${String(c.numero).padStart(2, '0')}`,
         category: 'casa',
         location: c.localizacao || 'Esparta',
         owner: normalizeOwner(c.proprietario),
-        price_or_rent: Number(c.aluguelSemanal) || 90,
+        price_or_rent: rent,
+        weekly_amount: rent,
         yield_or_detail: `Aluguel semanal em dracmas-reais (status: ${c.status || 'Disponível'})`,
       });
     }
 
     for (const f of data.fazendas || []) {
+      const payout = Number(f.lucroSemanal) || 180;
       items.push({
         id: f.id,
         name: `Fazenda #${String(f.numero).padStart(2, '0')}`,
@@ -231,7 +262,8 @@ function buildSeedPropertiesFromMapFile() {
         location: 'Clareiras',
         owner: TREASURY_USERNAME,
         price_or_rent: Number(f.preco) || 980,
-        yield_or_detail: `${f.producao || 'Produção agrícola'} · Lucro est.: Dρ ${f.lucroSemanal || 180}/sem`,
+        weekly_amount: payout,
+        yield_or_detail: `${f.producao || 'Produção agrícola'} · Lucro est.: Dρ ${payout}/sem`,
       });
     }
 
@@ -243,6 +275,7 @@ function buildSeedPropertiesFromMapFile() {
         location: `Demarcação ${l.corNome || 'Especial'}`,
         owner: normalizeOwner(l.proprietario),
         price_or_rent: Number(l.preco) || 1300,
+        weekly_amount: 0,
         yield_or_detail: `Extrativismo mineral · Cor ${l.corNome || l.corHex || ''}`.trim(),
       });
     }
@@ -256,17 +289,20 @@ function buildSeedPropertiesFromMapFile() {
 function buildFallbackSeedProperties() {
   const items = [];
   for (let i = 1; i <= 39; i += 1) {
+    const rent = 85 + (i % 6) * 10;
     items.push({
       id: `casa-${String(i).padStart(2, '0')}`,
       name: `Casa #${String(i).padStart(2, '0')}`,
       category: 'casa',
       location: 'Setor Urbano de Esparta',
       owner: TREASURY_USERNAME,
-      price_or_rent: 85 + (i % 6) * 10,
+      price_or_rent: rent,
+      weekly_amount: rent,
       yield_or_detail: 'Aluguel semanal em dracmas-reais',
     });
   }
   for (let i = 1; i <= 9; i += 1) {
+    const payout = 165 + i * 10;
     items.push({
       id: `fazenda-${String(i).padStart(2, '0')}`,
       name: `Fazenda #${String(i).padStart(2, '0')}`,
@@ -274,7 +310,8 @@ function buildFallbackSeedProperties() {
       location: 'Clareiras',
       owner: TREASURY_USERNAME,
       price_or_rent: 900 + i * 40,
-      yield_or_detail: `Lucro est.: Dρ ${165 + i * 10}/sem`,
+      weekly_amount: payout,
+      yield_or_detail: `Lucro est.: Dρ ${payout}/sem`,
     });
   }
   const lotColors = [
@@ -289,6 +326,7 @@ function buildFallbackSeedProperties() {
       location: `Demarcação ${lotColors[i - 1]}`,
       owner: TREASURY_USERNAME,
       price_or_rent: 1300,
+      weekly_amount: 0,
       yield_or_detail: `Extrativismo mineral · Cor ${lotColors[i - 1]}`,
     });
   }
@@ -301,8 +339,8 @@ async function seedPropertiesIfEmpty() {
 
   const items = buildSeedPropertiesFromMapFile() || buildFallbackSeedProperties();
   const stmts = items.map((item) => ({
-    sql: `INSERT OR IGNORE INTO properties (id, name, category, location, owner, price_or_rent, yield_or_detail)
-          VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    sql: `INSERT OR IGNORE INTO properties (id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       item.id,
       item.name,
@@ -311,6 +349,7 @@ async function seedPropertiesIfEmpty() {
       item.owner,
       item.price_or_rent,
       item.yield_or_detail,
+      item.weekly_amount,
     ],
   }));
   await db.batch(stmts, 'write');

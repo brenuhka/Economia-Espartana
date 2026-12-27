@@ -23,6 +23,12 @@ const CURRENCY_META = { moeda: 'dracma-real', simbolo: 'Dρ' };
 const VALID_CATEGORIES = new Set(['casa', 'fazenda', 'lote']);
 const MAX_IMAGE_LENGTH = 3_500_000;
 
+const TREASURY_BUYBACK_TABLE = {
+  'minerio-ferro': { name: 'Minério de Ferro', basePrice: 30 },
+  'terra-rara': { name: 'Terras Raras', basePrice: 120 },
+  'saca-trigo': { name: 'Saca de Trigo', basePrice: 22 },
+};
+
 if (!process.env.JWT_SECRET) {
   console.warn('[AVISO] JWT_SECRET não definido — usando fallback local apenas para desenvolvimento.');
 }
@@ -76,7 +82,15 @@ function httpError(status, message) {
   return err;
 }
 
-// Middleware JWT
+function getCurrentCycleKey(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
 async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
@@ -106,7 +120,6 @@ async function authMiddleware(req, res, next) {
   }
 }
 
-// Middleware exclusivo de Admin
 function adminMiddleware(req, res, next) {
   if (!req.user || req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Acesso restrito a administradores do Império Espartano.' });
@@ -114,14 +127,12 @@ function adminMiddleware(req, res, next) {
   return next();
 }
 
-// Health check público
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'tesouro-monetario-espartano', db: 'turso', ...CURRENCY_META });
 });
 
 // ==================== AUTENTICAÇÃO ====================
 
-// POST /api/register
 app.post('/api/register', async (req, res) => {
   try {
     const username = String(req.body?.username || '').trim();
@@ -146,7 +157,6 @@ app.post('/api/register', async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-
     const hasAdmin = await queryOne("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
     const assignedRole = hasAdmin ? 'cidadao' : 'admin';
 
@@ -172,7 +182,6 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-// POST /api/login
 app.post('/api/login', async (req, res) => {
   try {
     const username = String(req.body?.username || '').trim();
@@ -212,9 +221,8 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-// ==================== ROTAS PÚBLICAS / INFORMAÇÃO ====================
+// ==================== ROTAS PÚBLICAS ====================
 
-// GET /api/settings
 app.get('/api/settings', async (_req, res) => {
   try {
     const settings = await getSettingsMap();
@@ -225,7 +233,6 @@ app.get('/api/settings', async (_req, res) => {
   }
 });
 
-// GET /api/news
 app.get('/api/news', async (req, res) => {
   try {
     const rawLimit = Number(req.query.limit);
@@ -234,7 +241,6 @@ app.get('/api/news', async (req, res) => {
       'SELECT id, title, summary, image_url, author, created_at FROM news ORDER BY id DESC LIMIT ?',
       [limit]
     );
-
     return res.json({ news: rows });
   } catch (err) {
     console.error('[GET /api/news]', err);
@@ -242,23 +248,19 @@ app.get('/api/news', async (req, res) => {
   }
 });
 
-// GET /api/news/:id
 app.get('/api/news/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: 'ID de notícia inválido.' });
     }
-
     const article = await queryOne(
       'SELECT id, title, summary, content, image_url, author, created_at FROM news WHERE id = ?',
       [id]
     );
-
     if (!article) {
       return res.status(404).json({ error: 'Notícia não encontrada.' });
     }
-
     return res.json({ article });
   } catch (err) {
     console.error('[GET /api/news/:id]', err);
@@ -266,11 +268,10 @@ app.get('/api/news/:id', async (req, res) => {
   }
 });
 
-// GET /api/ads — lista anúncios do Mural da Ágora
 app.get('/api/ads', async (_req, res) => {
   try {
     const rows = await queryAll(
-      'SELECT id, title, category, price, description, author, created_at FROM ads ORDER BY id DESC LIMIT 50'
+      "SELECT id, title, category, price, description, author, status, created_at FROM ads WHERE status = 'active' ORDER BY id DESC LIMIT 50"
     );
     return res.json({ ads: rows || [] });
   } catch (err) {
@@ -279,7 +280,6 @@ app.get('/api/ads', async (_req, res) => {
   }
 });
 
-// GET /api/shop — preços ajustados pela inflação atual
 app.get('/api/shop', async (_req, res) => {
   try {
     const inflationRate = await getSettingNumber('inflation_rate', 0);
@@ -303,13 +303,11 @@ app.get('/api/shop', async (_req, res) => {
   }
 });
 
-// GET /api/leaderboard — ranking de guerreiros por saldo
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const rows = await queryAll(
       "SELECT id, username, balance, role FROM users WHERE role != 'tesouro' ORDER BY balance DESC, username ASC"
     );
-
     return res.json({
       ...CURRENCY_META,
       leaderboard: rows.map((row, idx) => ({
@@ -325,12 +323,10 @@ app.get('/api/leaderboard', async (_req, res) => {
 
 // ==================== ROTAS AUTENTICADAS ====================
 
-// GET /api/me (protegida)
 app.get('/api/me', authMiddleware, (req, res) => {
   return res.json({ user: req.user, ...CURRENCY_META });
 });
 
-// POST /api/ads — publica novo anúncio no Mural da Ágora
 app.post('/api/ads', authMiddleware, async (req, res) => {
   try {
     const title = String(req.body?.title || '').trim();
@@ -348,7 +344,7 @@ app.post('/api/ads', authMiddleware, async (req, res) => {
     }
 
     const insert = await execute(
-      'INSERT INTO ads (title, category, price, description, author) VALUES (?, ?, ?, ?, ?)',
+      "INSERT INTO ads (title, category, price, description, author, status) VALUES (?, ?, ?, ?, ?, 'active')",
       [title.slice(0, 60), category.slice(0, 60), price, description.slice(0, 200), author]
     );
 
@@ -361,6 +357,7 @@ app.post('/api/ads', authMiddleware, async (req, res) => {
         price,
         description: description.slice(0, 200),
         author,
+        status: 'active',
       },
     });
   } catch (err) {
@@ -369,7 +366,6 @@ app.post('/api/ads', authMiddleware, async (req, res) => {
   }
 });
 
-// DELETE /api/ads/:id — apaga anúncio (dono ou admin)
 app.delete('/api/ads/:id', authMiddleware, async (req, res) => {
   try {
     const adId = Number(req.params.id);
@@ -396,7 +392,178 @@ app.delete('/api/ads/:id', authMiddleware, async (req, res) => {
   }
 });
 
-// Transação atômica de transferência com imposto imperial (tax_rate)
+// Compra atômica de anúncio de jogador (escrow/transferência atômica)
+app.post('/api/ads/:id/buy', authMiddleware, async (req, res) => {
+  try {
+    const adId = Number(req.params.id);
+    if (!Number.isInteger(adId) || adId <= 0) {
+      return res.status(400).json({ error: 'ID de anúncio inválido.' });
+    }
+
+    const tx = await db.transaction('write');
+    try {
+      const adRes = await tx.execute({
+        sql: 'SELECT id, title, price, author, status FROM ads WHERE id = ?',
+        args: [adId],
+      });
+      const ad = adRes.rows[0];
+      if (!ad) throw httpError(404, 'Anúncio não encontrado.');
+      if (ad.status !== 'active') throw httpError(409, 'Este anúncio já foi encerrado.');
+
+      const price = Number(ad.price);
+      if (!Number.isFinite(price) || price <= 0) {
+        throw httpError(400, 'Anúncios "A combinar" exigem negociação direta (.pay).');
+      }
+
+      if (String(ad.author).toLowerCase() === String(req.user.username).toLowerCase()) {
+        throw httpError(400, 'Você não pode comprar o próprio anúncio.');
+      }
+
+      const buyerRes = await tx.execute({
+        sql: 'SELECT id, username, balance FROM users WHERE id = ?',
+        args: [req.user.id],
+      });
+      const buyer = buyerRes.rows[0];
+      if (!buyer || Number(buyer.balance) < price) {
+        throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
+      }
+
+      const sellerRes = await tx.execute({
+        sql: 'SELECT id, username FROM users WHERE LOWER(username) = LOWER(?)',
+        args: [ad.author],
+      });
+      const seller = sellerRes.rows[0];
+      if (!seller) throw httpError(404, 'Vendedor não encontrado.');
+
+      const debit = await tx.execute({
+        sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
+        args: [price, buyer.id, price],
+      });
+      if (debit.rowsAffected !== 1) {
+        throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
+      }
+
+      const lockAd = await tx.execute({
+        sql: "UPDATE ads SET status = 'sold' WHERE id = ? AND status = 'active'",
+        args: [ad.id],
+      });
+      if (lockAd.rowsAffected !== 1) {
+        throw httpError(409, 'Anúncio não está mais disponível.');
+      }
+
+      await tx.execute({
+        sql: 'UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?',
+        args: [price, seller.id],
+      });
+
+      const txInfo = await tx.execute({
+        sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
+        args: [buyer.username, seller.username, price, 'ad_buy', `Compra no Mural: ${ad.title}`],
+      });
+
+      const updatedBuyer = await tx.execute({
+        sql: 'SELECT balance FROM users WHERE id = ?',
+        args: [buyer.id],
+      });
+
+      await tx.commit();
+
+      return res.status(200).json({
+        ok: true,
+        ad_id: ad.id,
+        balance: Number(updatedBuyer.rows[0].balance),
+        transaction_id: Number(txInfo.lastInsertRowid),
+        ...CURRENCY_META,
+      });
+    } catch (err) {
+      await tx.rollback();
+      throw err;
+    }
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('[POST /api/ads/:id/buy]', err);
+    return res.status(500).json({ error: 'Erro na compra do anúncio.' });
+  }
+});
+
+// Recompra real pelo Tesouro
+app.post('/api/treasury/buyback', authMiddleware, async (req, res) => {
+  try {
+    const itemId = String(req.body?.itemId || '').trim();
+    const quantity = Math.max(1, Math.min(100, Math.floor(Number(req.body?.quantity) || 1)));
+    const spec = TREASURY_BUYBACK_TABLE[itemId];
+    if (!spec) {
+      return res.status(400).json({ error: 'Item inválido para recompra pelo Tesouro.' });
+    }
+
+    const inflationRate = await getSettingNumber('inflation_rate', 0);
+    const factor = Math.max(1, 1 + inflationRate / 100);
+    const unitPrice = Math.max(1, Math.round(spec.basePrice * factor));
+    const totalPrice = Math.round(unitPrice * quantity * 100) / 100;
+
+    const tx = await db.transaction('write');
+    try {
+      const treasuryRes = await tx.execute({
+        sql: 'SELECT id, username, balance FROM users WHERE username = ?',
+        args: [TREASURY_USERNAME],
+      });
+      const treasury = treasuryRes.rows[0];
+      if (!treasury || Number(treasury.balance) < totalPrice) {
+        throw httpError(409, 'Tesouro sem liquidez suficiente para recompra no momento.');
+      }
+
+      const debitTreasury = await tx.execute({
+        sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
+        args: [totalPrice, treasury.id, totalPrice],
+      });
+      if (debitTreasury.rowsAffected !== 1) {
+        throw httpError(409, 'Liquidez do Tesouro indisponível.');
+      }
+
+      await tx.execute({
+        sql: 'UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?',
+        args: [totalPrice, req.user.id],
+      });
+
+      const txInfo = await tx.execute({
+        sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
+        args: [
+          TREASURY_USERNAME,
+          req.user.username,
+          totalPrice,
+          'treasury_buyback',
+          `Recompra: ${quantity}x ${spec.name} (Dρ ${unitPrice}/un)`,
+        ],
+      });
+
+      const updatedUser = await tx.execute({
+        sql: 'SELECT balance FROM users WHERE id = ?',
+        args: [req.user.id],
+      });
+
+      await tx.commit();
+
+      return res.status(200).json({
+        ok: true,
+        item: spec.name,
+        quantity,
+        unit_price: unitPrice,
+        total_price: totalPrice,
+        balance: Number(updatedUser.rows[0].balance),
+        transaction_id: Number(txInfo.lastInsertRowid),
+        ...CURRENCY_META,
+      });
+    } catch (err) {
+      await tx.rollback();
+      throw err;
+    }
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('[POST /api/treasury/buyback]', err);
+    return res.status(500).json({ error: 'Erro na recompra pelo Tesouro.' });
+  }
+});
+
 async function executeTransfer(senderId, receiverUsername, amount, description) {
   const tx = await db.transaction('write');
   try {
@@ -450,8 +617,7 @@ async function executeTransfer(senderId, receiverUsername, amount, description) 
       args: [netAmount, receiver.id],
     });
 
-    const taxNote =
-      taxAmount > 0 ? `Taxa imperial (${taxRate}%): Dρ ${taxAmount.toFixed(2)}` : '';
+    const taxNote = taxAmount > 0 ? `Taxa imperial (${taxRate}%): Dρ ${taxAmount.toFixed(2)}` : '';
     const finalDescription = [description, taxNote].filter(Boolean).join(' · ');
 
     const txInfo = await tx.execute({
@@ -508,19 +674,14 @@ async function executeTransfer(senderId, receiverUsername, amount, description) 
   }
 }
 
-// POST /api/transfer (protegida)
 app.post('/api/transfer', authMiddleware, async (req, res) => {
   try {
     const receiver = String(req.body?.receiver || '').trim().replace(/^@(?![Tt]esouro)/, '');
     const amount = parseAmount(req.body?.amount);
     const description = String(req.body?.description || '').trim().slice(0, 160);
 
-    if (!receiver) {
-      return res.status(400).json({ error: 'Informe o destinatário.' });
-    }
-    if (!amount) {
-      return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
-    }
+    if (!receiver) return res.status(400).json({ error: 'Informe o destinatário.' });
+    if (!amount) return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
 
     const result = await executeTransfer(req.user.id, receiver, amount, description);
     return res.status(201).json({ ok: true, ...result, ...CURRENCY_META });
@@ -531,25 +692,21 @@ app.post('/api/transfer', authMiddleware, async (req, res) => {
   }
 });
 
-// GET /api/transactions (protegida) — estilo archeía-synallagón
 app.get('/api/transactions', authMiddleware, async (req, res) => {
   try {
     const scope = req.query.scope === 'all' ? 'all' : 'me';
     const rawLimit = Number(req.query.limit);
     const limit = Number.isInteger(rawLimit) ? Math.max(1, Math.min(100, rawLimit)) : 50;
 
-    let rows;
-    if (scope === 'all') {
-      rows = await queryAll(
-        'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions ORDER BY id DESC LIMIT ?',
-        [limit]
-      );
-    } else {
-      rows = await queryAll(
-        'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE sender = ? OR receiver = ? ORDER BY id DESC LIMIT ?',
-        [req.user.username, req.user.username, limit]
-      );
-    }
+    const rows = scope === 'all'
+      ? await queryAll(
+          'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions ORDER BY id DESC LIMIT ?',
+          [limit]
+        )
+      : await queryAll(
+          'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE sender = ? OR receiver = ? ORDER BY id DESC LIMIT ?',
+          [req.user.username, req.user.username, limit]
+        );
 
     return res.json({
       registro: 'archeía-synallagón',
@@ -568,26 +725,23 @@ app.get('/api/transactions', authMiddleware, async (req, res) => {
   }
 });
 
-// GET /api/properties (protegida)
 app.get('/api/properties', authMiddleware, async (req, res) => {
   try {
     const category = req.query.category ? String(req.query.category).toLowerCase() : '';
     let rows;
-
     if (category) {
       if (!VALID_CATEGORIES.has(category)) {
         return res.status(400).json({ error: 'Categoria inválida. Use casa, fazenda ou lote.' });
       }
       rows = await queryAll(
-        'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties WHERE category = ? ORDER BY id ASC',
+        'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount FROM properties WHERE category = ? ORDER BY id ASC',
         [category]
       );
     } else {
       rows = await queryAll(
-        'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties ORDER BY category ASC, id ASC'
+        'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount FROM properties ORDER BY category ASC, id ASC'
       );
     }
-
     return res.json({ ...CURRENCY_META, properties: rows });
   } catch (err) {
     console.error('[GET /api/properties]', err);
@@ -595,7 +749,6 @@ app.get('/api/properties', authMiddleware, async (req, res) => {
   }
 });
 
-// Transação atômica de compra/aluguel de propriedade
 async function executePropertyPurchase(buyerId, propertyId) {
   const tx = await db.transaction('write');
   try {
@@ -607,7 +760,7 @@ async function executePropertyPurchase(buyerId, propertyId) {
     if (!buyer) throw httpError(404, 'Usuário não encontrado.');
 
     const propRes = await tx.execute({
-      sql: 'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties WHERE id = ?',
+      sql: 'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount FROM properties WHERE id = ?',
       args: [propertyId],
     });
     const property = propRes.rows[0];
@@ -633,17 +786,13 @@ async function executePropertyPurchase(buyerId, propertyId) {
       sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
       args: [price, buyer.id, price],
     });
-    if (debit.rowsAffected !== 1) {
-      throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
-    }
+    if (debit.rowsAffected !== 1) throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
 
     const claim = await tx.execute({
       sql: 'UPDATE properties SET owner = ? WHERE id = ? AND owner = ?',
       args: [buyer.username, property.id, property.owner],
     });
-    if (claim.rowsAffected !== 1) {
-      throw httpError(409, 'Propriedade não está mais disponível.');
-    }
+    if (claim.rowsAffected !== 1) throw httpError(409, 'Propriedade não está mais disponível.');
 
     await tx.execute({
       sql: 'UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?',
@@ -652,13 +801,7 @@ async function executePropertyPurchase(buyerId, propertyId) {
 
     const txInfo = await tx.execute({
       sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
-      args: [
-        buyer.username,
-        treasury.username,
-        price,
-        'property_buy',
-        `Aquisição: ${property.name} (${property.category})`,
-      ],
+      args: [buyer.username, treasury.username, price, 'property_buy', `Aquisição: ${property.name} (${property.category})`],
     });
 
     const updatedBuyerRes = await tx.execute({
@@ -666,7 +809,7 @@ async function executePropertyPurchase(buyerId, propertyId) {
       args: [buyer.id],
     });
     const updatedPropRes = await tx.execute({
-      sql: 'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail FROM properties WHERE id = ?',
+      sql: 'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount FROM properties WHERE id = ?',
       args: [property.id],
     });
     const transactionRes = await tx.execute({
@@ -687,13 +830,10 @@ async function executePropertyPurchase(buyerId, propertyId) {
   }
 }
 
-// POST /api/properties/buy (protegida)
 app.post('/api/properties/buy', authMiddleware, async (req, res) => {
   try {
     const propertyId = String(req.body?.propertyId || '').trim();
-    if (!propertyId) {
-      return res.status(400).json({ error: 'Informe propertyId.' });
-    }
+    if (!propertyId) return res.status(400).json({ error: 'Informe propertyId.' });
 
     const result = await executePropertyPurchase(req.user.id, propertyId);
     return res.status(200).json({
@@ -710,21 +850,132 @@ app.post('/api/properties/buy', authMiddleware, async (req, res) => {
   }
 });
 
-// ==================== ROTAS EXCLUSIVAS DE ADMIN ====================
+// ==================== CICLOS RECORRENTES SEMANAIS ====================
 
-// POST /api/admin/mint — imprimir dracmas-reais e enviar para uma conta pelo nome
+async function runWeeklyEconomyCycle(forcedCycleKey = null) {
+  const cycleKey = forcedCycleKey || getCurrentCycleKey();
+  const tx = await db.transaction('write');
+  try {
+    const existing = await tx.execute({
+      sql: 'SELECT cycle_key, ran_at, farm_payouts, house_charges, total_distributed, total_collected FROM economy_cycles WHERE cycle_key = ?',
+      args: [cycleKey],
+    });
+    if (existing.rows[0]) {
+      await tx.commit();
+      return { already_ran: true, cycle: existing.rows[0] };
+    }
+
+    const treasuryRes = await tx.execute({
+      sql: 'SELECT id, username, balance FROM users WHERE username = ?',
+      args: [TREASURY_USERNAME],
+    });
+    const treasury = treasuryRes.rows[0];
+    if (!treasury) throw httpError(500, 'Conta do Tesouro não encontrada.');
+
+    const propsRes = await tx.execute({
+      sql: 'SELECT id, name, category, owner, price_or_rent, weekly_amount FROM properties',
+      args: [],
+    });
+
+    let farmPayouts = 0;
+    let houseCharges = 0;
+    let totalDistributed = 0;
+    let totalCollected = 0;
+
+    for (const prop of propsRes.rows) {
+      if (AVAILABLE_OWNERS.has(prop.owner)) continue;
+
+      const ownerRes = await tx.execute({
+        sql: 'SELECT id, username, balance FROM users WHERE LOWER(username) = LOWER(?)',
+        args: [prop.owner],
+      });
+      const owner = ownerRes.rows[0];
+      if (!owner) continue;
+
+      if (prop.category === 'fazenda') {
+        const payout = Number(prop.weekly_amount) || 180;
+        await tx.execute({
+          sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ?',
+          args: [payout, treasury.id],
+        });
+        await tx.execute({
+          sql: 'UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?',
+          args: [payout, owner.id],
+        });
+        await tx.execute({
+          sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
+          args: [TREASURY_USERNAME, owner.username, payout, 'farm_yield', `Rendimento semanal (${cycleKey}): ${prop.name}`],
+        });
+        farmPayouts += 1;
+        totalDistributed = Math.round((totalDistributed + payout) * 100) / 100;
+      }
+
+      if (prop.category === 'casa') {
+        const rent = Number(prop.weekly_amount) || Number(prop.price_or_rent) || 90;
+        const charge = Math.min(Number(owner.balance) || 0, rent);
+        if (charge > 0) {
+          await tx.execute({
+            sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ?',
+            args: [charge, owner.id],
+          });
+          await tx.execute({
+            sql: 'UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?',
+            args: [charge, treasury.id],
+          });
+          await tx.execute({
+            sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
+            args: [owner.username, TREASURY_USERNAME, charge, 'house_rent', `Aluguel/manutenção semanal (${cycleKey}): ${prop.name}`],
+          });
+          houseCharges += 1;
+          totalCollected = Math.round((totalCollected + charge) * 100) / 100;
+        }
+      }
+    }
+
+    await tx.execute({
+      sql: `INSERT INTO economy_cycles (cycle_key, farm_payouts, house_charges, total_distributed, total_collected)
+            VALUES (?, ?, ?, ?, ?)`,
+      args: [cycleKey, farmPayouts, houseCharges, totalDistributed, totalCollected],
+    });
+
+    await tx.commit();
+    return {
+      already_ran: false,
+      cycle: {
+        cycle_key: cycleKey,
+        farm_payouts: farmPayouts,
+        house_charges: houseCharges,
+        total_distributed: totalDistributed,
+        total_collected: totalCollected,
+      },
+    };
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
+}
+
+// ==================== ROTAS ADMIN ====================
+
+app.post('/api/admin/cycles/run', authMiddleware, adminMiddleware, async (req, res) => {
+  try {
+    const cycleKey = req.body?.cycle_key ? String(req.body.cycle_key).trim() : null;
+    const result = await runWeeklyEconomyCycle(cycleKey);
+    return res.json({ ok: true, ...result, ...CURRENCY_META });
+  } catch (err) {
+    console.error('[POST /api/admin/cycles/run]', err);
+    return res.status(500).json({ error: 'Erro ao executar ciclo semanal.' });
+  }
+});
+
 app.post('/api/admin/mint', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const targetUsername = String(req.body?.username || '').trim().replace(/^@(?![Tt]esouro)/, '');
     const amount = parseAmount(req.body?.amount);
     const description = String(req.body?.description || '').trim().slice(0, 160) || 'Emissão oficial do Tesouro Imperial';
 
-    if (!targetUsername) {
-      return res.status(400).json({ error: 'Informe o nome do guerreiro.' });
-    }
-    if (!amount) {
-      return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
-    }
+    if (!targetUsername) return res.status(400).json({ error: 'Informe o nome do guerreiro.' });
+    if (!amount) return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
 
     const tx = await db.transaction('write');
     try {
@@ -733,9 +984,7 @@ app.post('/api/admin/mint', authMiddleware, adminMiddleware, async (req, res) =>
         args: [targetUsername],
       });
       const target = targetRes.rows[0];
-      if (!target) {
-        throw httpError(404, `Guerreiro "${targetUsername}" não encontrado.`);
-      }
+      if (!target) throw httpError(404, `Guerreiro "${targetUsername}" não encontrado.`);
 
       await tx.execute({
         sql: 'UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?',
@@ -774,19 +1023,14 @@ app.post('/api/admin/mint', authMiddleware, adminMiddleware, async (req, res) =>
   }
 });
 
-// POST /api/admin/burn — retirar dracmas-reais de uma conta pelo nome
 app.post('/api/admin/burn', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const targetUsername = String(req.body?.username || '').trim().replace(/^@(?![Tt]esouro)/, '');
     const amount = parseAmount(req.body?.amount);
     const description = String(req.body?.description || '').trim().slice(0, 160) || 'Retirada administrativa do Tesouro Imperial';
 
-    if (!targetUsername) {
-      return res.status(400).json({ error: 'Informe o nome do guerreiro.' });
-    }
-    if (!amount) {
-      return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
-    }
+    if (!targetUsername) return res.status(400).json({ error: 'Informe o nome do guerreiro.' });
+    if (!amount) return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
 
     const tx = await db.transaction('write');
     try {
@@ -795,9 +1039,7 @@ app.post('/api/admin/burn', authMiddleware, adminMiddleware, async (req, res) =>
         args: [targetUsername],
       });
       const target = targetRes.rows[0];
-      if (!target) {
-        throw httpError(404, `Guerreiro "${targetUsername}" não encontrado.`);
-      }
+      if (!target) throw httpError(404, `Guerreiro "${targetUsername}" não encontrado.`);
       if (Number(target.balance) < amount) {
         throw httpError(400, `Saldo insuficiente na conta de "${target.username}" (atual: Dρ ${Number(target.balance).toFixed(2)}).`);
       }
@@ -806,9 +1048,7 @@ app.post('/api/admin/burn', authMiddleware, adminMiddleware, async (req, res) =>
         sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
         args: [amount, target.id, amount],
       });
-      if (debit.rowsAffected !== 1) {
-        throw httpError(400, 'Não foi possível debitar o valor informado.');
-      }
+      if (debit.rowsAffected !== 1) throw httpError(400, 'Não foi possível debitar o valor informado.');
 
       const txInfo = await tx.execute({
         sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
@@ -843,7 +1083,6 @@ app.post('/api/admin/burn', authMiddleware, adminMiddleware, async (req, res) =>
   }
 });
 
-// PUT /api/admin/settings
 app.put('/api/admin/settings', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const taxRate = Number(req.body?.tax_rate);
@@ -875,7 +1114,6 @@ app.put('/api/admin/settings', authMiddleware, adminMiddleware, async (req, res)
   }
 });
 
-// POST /api/admin/news
 app.post('/api/admin/news', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const title = String(req.body?.title || '').trim();
@@ -883,26 +1121,18 @@ app.post('/api/admin/news', authMiddleware, adminMiddleware, async (req, res) =>
     const content = String(req.body?.content || '').trim();
     const imageUrl = sanitizeImageUrl(req.body?.image_url);
 
-    if (title.length < 3 || title.length > 140) {
-      return res.status(400).json({ error: 'Título deve ter entre 3 e 140 caracteres.' });
-    }
-    if (summary.length < 5 || summary.length > 320) {
-      return res.status(400).json({ error: 'Resumo deve ter entre 5 e 320 caracteres.' });
-    }
-    if (content.length < 10) {
-      return res.status(400).json({ error: 'Texto completo deve ter ao menos 10 caracteres.' });
-    }
+    if (title.length < 3 || title.length > 140) return res.status(400).json({ error: 'Título deve ter entre 3 e 140 caracteres.' });
+    if (summary.length < 5 || summary.length > 320) return res.status(400).json({ error: 'Resumo deve ter entre 5 e 320 caracteres.' });
+    if (content.length < 10) return res.status(400).json({ error: 'Texto completo deve ter ao menos 10 caracteres.' });
 
     const info = await execute(
       'INSERT INTO news (title, summary, content, image_url, author) VALUES (?, ?, ?, ?, ?)',
       [title, summary, content, imageUrl, req.user.username]
     );
-
     const article = await queryOne(
       'SELECT id, title, summary, content, image_url, author, created_at FROM news WHERE id = ?',
       [Number(info.lastInsertRowid)]
     );
-
     return res.status(201).json({ ok: true, article });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
@@ -911,19 +1141,12 @@ app.post('/api/admin/news', authMiddleware, adminMiddleware, async (req, res) =>
   }
 });
 
-// DELETE /api/admin/news/:id
 app.delete('/api/admin/news/:id', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ error: 'ID inválido.' });
-    }
-
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID inválido.' });
     const info = await execute('DELETE FROM news WHERE id = ?', [id]);
-    if (info.rowsAffected === 0) {
-      return res.status(404).json({ error: 'Notícia não encontrada.' });
-    }
-
+    if (info.rowsAffected === 0) return res.status(404).json({ error: 'Notícia não encontrada.' });
     return res.json({ ok: true });
   } catch (err) {
     console.error('[DELETE /api/admin/news/:id]', err);
@@ -931,7 +1154,6 @@ app.delete('/api/admin/news/:id', authMiddleware, adminMiddleware, async (req, r
   }
 });
 
-// POST /api/admin/shop
 app.post('/api/admin/shop', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const name = String(req.body?.name || '').trim();
@@ -941,23 +1163,17 @@ app.post('/api/admin/shop', authMiddleware, adminMiddleware, async (req, res) =>
     const rawStock = Number(req.body?.stock);
     const stock = Number.isInteger(rawStock) && rawStock >= 0 ? rawStock : 0;
 
-    if (name.length < 2 || name.length > 100) {
-      return res.status(400).json({ error: 'Nome do item deve ter entre 2 e 100 caracteres.' });
-    }
-    if (!price) {
-      return res.status(400).json({ error: 'Preço deve ser um valor positivo em Dρ.' });
-    }
+    if (name.length < 2 || name.length > 100) return res.status(400).json({ error: 'Nome do item deve ter entre 2 e 100 caracteres.' });
+    if (!price) return res.status(400).json({ error: 'Preço deve ser um valor positivo em Dρ.' });
 
     const info = await execute(
       'INSERT INTO shop_items (name, description, price, category, stock) VALUES (?, ?, ?, ?, ?)',
       [name, description, price, category, stock]
     );
-
     const item = await queryOne(
       'SELECT id, name, description, price, category, stock, created_at FROM shop_items WHERE id = ?',
       [Number(info.lastInsertRowid)]
     );
-
     return res.status(201).json({ ok: true, item });
   } catch (err) {
     console.error('[POST /api/admin/shop]', err);
@@ -965,19 +1181,12 @@ app.post('/api/admin/shop', authMiddleware, adminMiddleware, async (req, res) =>
   }
 });
 
-// DELETE /api/admin/shop/:id
 app.delete('/api/admin/shop/:id', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ error: 'ID inválido.' });
-    }
-
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID inválido.' });
     const info = await execute('DELETE FROM shop_items WHERE id = ?', [id]);
-    if (info.rowsAffected === 0) {
-      return res.status(404).json({ error: 'Item não encontrado.' });
-    }
-
+    if (info.rowsAffected === 0) return res.status(404).json({ error: 'Item não encontrado.' });
     return res.json({ ok: true });
   } catch (err) {
     console.error('[DELETE /api/admin/shop/:id]', err);
@@ -985,37 +1194,27 @@ app.delete('/api/admin/shop/:id', authMiddleware, adminMiddleware, async (req, r
   }
 });
 
-// PUT /api/admin/transactions/:id
 app.put('/api/admin/transactions/:id', authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ error: 'ID de transação inválido.' });
-    }
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID de transação inválido.' });
 
     const existing = await queryOne(
       'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?',
       [id]
     );
+    if (!existing) return res.status(404).json({ error: 'Registro não encontrado.' });
 
-    if (!existing) {
-      return res.status(404).json({ error: 'Registro não encontrado.' });
-    }
-
-    const nextDescription =
-      req.body?.description !== undefined
-        ? String(req.body.description).trim().slice(0, 240)
-        : existing.description;
-    const nextType =
-      req.body?.type !== undefined
-        ? String(req.body.type).trim().slice(0, 40) || existing.type
-        : existing.type;
+    const nextDescription = req.body?.description !== undefined
+      ? String(req.body.description).trim().slice(0, 240)
+      : existing.description;
+    const nextType = req.body?.type !== undefined
+      ? String(req.body.type).trim().slice(0, 40) || existing.type
+      : existing.type;
     let nextAmount = Number(existing.amount);
     if (req.body?.amount !== undefined) {
       const parsed = parseAmount(req.body.amount);
-      if (!parsed) {
-        return res.status(400).json({ error: 'Valor inválido para o registro.' });
-      }
+      if (!parsed) return res.status(400).json({ error: 'Valor inválido para o registro.' });
       nextAmount = parsed;
     }
 
@@ -1023,7 +1222,6 @@ app.put('/api/admin/transactions/:id', authMiddleware, adminMiddleware, async (r
       'UPDATE transactions SET description = ?, amount = ?, type = ? WHERE id = ?',
       [nextDescription, nextAmount, nextType, id]
     );
-
     const updated = await queryOne(
       'SELECT id, sender, receiver, amount, type, description, created_at FROM transactions WHERE id = ?',
       [id]
@@ -1039,12 +1237,10 @@ app.put('/api/admin/transactions/:id', authMiddleware, adminMiddleware, async (r
   }
 });
 
-// 404 padrão
 app.use((_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });
 });
 
-// Tratamento global de erros
 app.use((err, _req, res, _next) => {
   if (err && err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'JSON inválido na requisição.' });
@@ -1057,11 +1253,18 @@ app.use((err, _req, res, _next) => {
 });
 
 let server;
+let cycleTimer;
+
 initDb()
   .then(() => {
     server = app.listen(PORT, () => {
       console.log(`[TME API] Servidor rodando em http://localhost:${PORT}`);
     });
+
+    runWeeklyEconomyCycle().catch((e) => console.error('[CYCLE INIT]', e));
+    cycleTimer = setInterval(() => {
+      runWeeklyEconomyCycle().catch((e) => console.error('[CYCLE TICK]', e));
+    }, 6 * 60 * 60 * 1000);
   })
   .catch((err) => {
     console.error('[TME API] Falha ao inicializar banco de dados Turso:', err);
@@ -1069,6 +1272,7 @@ initDb()
   });
 
 function shutdown() {
+  if (cycleTimer) clearInterval(cycleTimer);
   if (server) {
     server.close(() => {
       db.close();

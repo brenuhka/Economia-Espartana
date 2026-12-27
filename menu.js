@@ -1,7 +1,6 @@
 (() => {
   'use strict';
 
-  // Troque pela URL do Render quando publicar o back-end
   const API_URL = 'https://economia-espartana.onrender.com';
 
   const STORAGE_KEYS = {
@@ -23,14 +22,12 @@
     '@Tesouro Monetário Espartano',
   ]);
 
-  // Faixas oficiais de ativos do império
   const ASSET_RANGES = {
     casa: { label: 'Casas', singular: 'Casa', min: 1, max: 39 },
     fazenda: { label: 'Fazendas', singular: 'Fazenda', min: 1, max: 9 },
     lote: { label: 'Lotes Minerais', singular: 'Lote Mineral', min: 1, max: 11 },
   };
 
-  // Dados auxiliares/mockados apenas para seções ainda sem rota dedicada no back-end
   const MOCK_DATA = {
     cidadaos: ['Leonidas', 'Gorgo', 'Brasidas', 'Lisandro', 'Pausanias', 'Aegis'],
     meusAtivos: [
@@ -42,16 +39,6 @@
       { categoria: 'casa', ativoId: 18, nome: 'Fundo Residencial — Casa #18', retorno: '+6,5% / ciclo', minimo: 150, detalhe: 'Reforma e arrendamento de moradias (Casas 1–39).' },
       { categoria: 'fazenda', ativoId: 6, nome: 'Safra Coletiva — Fazenda #06', retorno: '+9,2% / ciclo', minimo: 250, detalhe: 'Financiamento da colheita de verão (Fazendas 1–9).' },
       { categoria: 'lote', ativoId: 8, nome: 'Expedição Mineral — Lote #08', retorno: '+13,0% / ciclo', minimo: 400, detalhe: 'Extração compartilhada de terras raras (Lotes 1–11).' },
-    ],
-    anuncios: [
-      { titulo: 'Vendo Casa #15 reformada', categoria: 'Casas (1–39)', autor: 'Brasidas', preco: 540, descricao: 'Aceito propostas em Dρ à vista ou parte em grãos.' },
-      { titulo: 'Arrendo parte da Fazenda #03', categoria: 'Fazendas (1–9)', autor: 'Gorgo', preco: 210, descricao: 'Contrato sazonal para cultivo de oliveiras.' },
-      { titulo: 'Compra de minério bruto', categoria: 'Lotes Minerais (1–11)', autor: 'Lisandro', preco: 180, descricao: 'Pago por lote entregue diretamente no arsenal.' },
-    ],
-    noticias: [
-      { titulo: 'Safra das Clareiras supera expectativa', tag: 'Alta', tagClass: 'alta', data: '26/12/2026', resumo: 'As Fazendas 1–9 registraram colheita acima da média, elevando o retorno previsto das cotas agrícolas.' },
-      { titulo: 'Procura por Casas 1–39 segue aquecida', tag: 'Estável', tagClass: 'estavel', data: '25/12/2026', resumo: 'O conselho manteve o imposto residencial inalterado enquanto novos guerreiros disputam lotes próximos à ágora.' },
-      { titulo: 'Escavação intensa nos Lotes Minerais', tag: 'Atenção', tagClass: 'atencao', data: '24/12/2026', resumo: 'Os Lotes 1–11 passam por reavaliação de reservas antes do próximo leilão oficial em dracmas-reais.' },
     ],
   };
 
@@ -243,16 +230,10 @@
         };
       }
 
-      return {
-        ok: true,
-        message: 'Ação registrada localmente (aguardando rota dedicada na API).',
-      };
+      return { ok: true, message: 'Ação registrada.' };
     } catch (err) {
       if (err.status === 401) throw err;
-      return {
-        ok: false,
-        message: err.message || 'Erro ao enviar transação.',
-      };
+      return { ok: false, message: err.message || 'Erro ao enviar transação.' };
     }
   }
 
@@ -271,37 +252,16 @@
     const range = ASSET_RANGES[categoria];
     const options = [];
     for (let i = range.min; i <= range.max; i += 1) {
-      options.push(
-        h('option', { value: String(i) }, `${range.singular} #${padAssetId(i)}`)
-      );
+      options.push(h('option', { value: String(i) }, `${range.singular} #${padAssetId(i)}`));
     }
     return options;
   }
 
   function renderTransferir() {
-    const inputDestino = h('input', {
-      type: 'text',
-      list: 'cidadaos-list',
-      placeholder: 'Ex: Leonidas',
-      required: true,
-    });
-    const datalist = h(
-      'datalist',
-      { id: 'cidadaos-list' },
-      MOCK_DATA.cidadaos.map((c) => h('option', { value: c }))
-    );
-    const inputValor = h('input', {
-      type: 'number',
-      min: '0.01',
-      step: 'any',
-      placeholder: '100',
-      required: true,
-    });
-    const inputNota = h('input', {
-      type: 'text',
-      maxlength: '160',
-      placeholder: 'Ex: Pagamento de suprimentos',
-    });
+    const inputDestino = h('input', { type: 'text', list: 'cidadaos-list', placeholder: 'Ex: Leonidas', required: true });
+    const datalist = h('datalist', { id: 'cidadaos-list' }, MOCK_DATA.cidadaos.map((c) => h('option', { value: c })));
+    const inputValor = h('input', { type: 'number', min: '0.01', step: 'any', placeholder: '100', required: true });
+    const inputNota = h('input', { type: 'text', maxlength: '160', placeholder: 'Ex: Pagamento de suprimentos' });
     const cmdPreview = h('div', { class: 'cmd-preview' }, '.pay @cidadao 0');
     const submitBtn = h('button', { type: 'submit', class: 'action-btn' }, 'Enviar transferência');
 
@@ -329,10 +289,8 @@
           setFeedback('Enviando ordem ao Tesouro...', 'info');
           try {
             const res = await enviarTransacao('transferir', {
-              comando: '.pay',
               destinatario,
               valor,
-              moeda: CURRENCY.name,
               nota: inputNota.value.trim(),
             });
             setFeedback(res.message, res.ok ? 'success' : 'error');
@@ -340,9 +298,7 @@
               form.reset();
               updatePreview();
             }
-          } catch {
-            // 401 já redireciona
-          } finally {
+          } catch {} finally {
             submitBtn.disabled = false;
           }
         },
@@ -376,65 +332,24 @@
 
     const renderList = () => {
       listWrap.replaceChildren();
-      const items = MOCK_DATA.investimentos.filter(
-        (item) => filtro === 'todos' || item.categoria === filtro
-      );
-      items.forEach((item) => {
-        const valorInput = h('input', {
-          type: 'number',
-          min: String(item.minimo),
-          step: '10',
-          value: String(item.minimo),
-          style: 'width: 110px; padding: 0.36rem 0.5rem; border-radius: 4px; border: 1px solid rgba(214,162,76,.34); background: rgba(255,255,255,.06); color: #f4ecdd;',
-          'aria-label': `Valor em Dρ para ${item.nome}`,
-        });
-        const btn = h(
-          'button',
-          {
-            type: 'button',
-            class: 'action-btn action-btn--sm',
-            onClick: async () => {
-              const valor = Number(valorInput.value);
-              if (!Number.isFinite(valor) || valor < item.minimo) {
-                setFeedback(`O aporte mínimo para ${item.nome} é ${formatDracma(item.minimo)}.`, 'error');
-                return;
-              }
-              btn.disabled = true;
-              setFeedback('Enviando intenção de aporte...', 'info');
-              const res = await enviarTransacao('investir', {
-                categoria: item.categoria,
-                ativoId: item.ativoId,
-                nome: item.nome,
-                valor,
-                moeda: CURRENCY.name,
-              });
-              setFeedback(res.message, res.ok ? 'success' : 'error');
-              btn.disabled = false;
-            },
-          },
-          'Investir'
-        );
-
-        listWrap.appendChild(
-          h(
-            'div',
-            { class: 'item-card' },
+      MOCK_DATA.investimentos
+        .filter((item) => filtro === 'todos' || item.categoria === filtro)
+        .forEach((item) => {
+          listWrap.appendChild(
             h(
               'div',
-              { class: 'item-meta' },
-              h('strong', { class: 'item-title' }, item.nome),
-              h('span', { class: 'item-sub' }, item.detalhe),
-              h('span', { class: 'tag tag--alta' }, `Retorno est.: ${item.retorno}`)
-            ),
-            h(
-              'div',
-              { class: 'item-right' },
-              h('span', { class: 'item-sub' }, `Mín: ${formatDracma(item.minimo)}`),
-              h('div', { style: 'display:flex; gap:0.4rem; align-items:center;' }, valorInput, btn)
+              { class: 'item-card' },
+              h(
+                'div',
+                { class: 'item-meta' },
+                h('strong', { class: 'item-title' }, item.nome),
+                h('span', { class: 'item-sub' }, item.detalhe),
+                h('span', { class: 'tag tag--alta' }, `Retorno est.: ${item.retorno}`)
+              ),
+              h('div', { class: 'item-right' }, h('span', { class: 'item-sub' }, `Mín: ${formatDracma(item.minimo)}`))
             )
-          )
-        );
-      });
+          );
+        });
     };
 
     filtros.forEach((f) => {
@@ -456,7 +371,7 @@
     });
 
     modalBody.append(
-      h('p', { class: 'modal-note' }, 'Aportes simulados em Casas (1–39), Fazendas (1–9) e Lotes Minerais (1–11).'),
+      h('p', { class: 'modal-note' }, 'Fazendas (1–9) pagam rendimento semanal automático; Casas (1–39) cobram aluguel/manutenção semanal.'),
       tabsWrap,
       listWrap
     );
@@ -478,9 +393,7 @@
 
     const renderList = () => {
       listWrap.replaceChildren();
-      const items = properties.filter(
-        (item) => filtro === 'todos' || item.category === filtro
-      );
+      const items = properties.filter((item) => filtro === 'todos' || item.category === filtro);
       if (items.length === 0) {
         listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhuma propriedade encontrada.'));
         return;
@@ -506,9 +419,7 @@
                 } else {
                   btn.disabled = false;
                 }
-              } catch {
-                // 401 já redireciona
-              }
+              } catch {}
             },
           },
           disponivel ? 'Solicitar compra' : 'Indisponível'
@@ -525,12 +436,7 @@
               h('span', { class: 'item-sub' }, `${item.location} · ${item.yield_or_detail || ''}`),
               h('span', { class: 'item-sub' }, `Proprietário: ${item.owner}`)
             ),
-            h(
-              'div',
-              { class: 'item-right' },
-              h('span', { class: 'item-price' }, formatDracma(item.price_or_rent)),
-              btn
-            )
+            h('div', { class: 'item-right' }, h('span', { class: 'item-price' }, formatDracma(item.price_or_rent)), btn)
           )
         );
       });
@@ -567,116 +473,13 @@
       renderList();
     } catch (err) {
       if (err.status === 401) return;
-      listWrap.replaceChildren(
-        h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar propriedades da API.')
-      );
+      listWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar propriedades da API.'));
       setFeedback('Não foi possível carregar o catálogo da API.', 'error');
     }
   }
 
   function renderVender() {
-    const selectCategoria = h(
-      'select',
-      {},
-      h('option', { value: 'casa' }, 'Casas (1–39)'),
-      h('option', { value: 'fazenda' }, 'Fazendas (1–9)'),
-      h('option', { value: 'lote' }, 'Lotes Minerais (1–11)')
-    );
-    const selectAtivo = h('select', {}, buildAssetNumberOptions('casa'));
-    const inputPreco = h('input', {
-      type: 'number',
-      min: '1',
-      step: '1',
-      placeholder: '500',
-      required: true,
-    });
-    const submitBtn = h('button', { type: 'submit', class: 'action-btn' }, 'Publicar ordem de venda');
-
-    selectCategoria.addEventListener('change', () => {
-      selectAtivo.replaceChildren(...buildAssetNumberOptions(selectCategoria.value));
-    });
-
-    const form = h(
-      'form',
-      {
-        class: 'modal-form',
-        onSubmit: async (event) => {
-          event.preventDefault();
-          const preco = Number(inputPreco.value);
-          if (!Number.isFinite(preco) || preco <= 0) {
-            setFeedback('Informe um preço válido em dracmas-reais (Dρ).', 'error');
-            return;
-          }
-          submitBtn.disabled = true;
-          setFeedback('Enviando ordem de venda...', 'info');
-          const res = await enviarTransacao('vender', {
-            categoria: selectCategoria.value,
-            ativoId: Number(selectAtivo.value),
-            preco,
-            moeda: CURRENCY.name,
-          });
-          setFeedback(res.message, res.ok ? 'success' : 'error');
-          submitBtn.disabled = false;
-        },
-      },
-      h(
-        'div',
-        { class: 'form-grid' },
-        h('label', { class: 'field' }, h('span', {}, 'Categoria'), selectCategoria),
-        h('label', { class: 'field' }, h('span', {}, 'Ativo'), selectAtivo),
-        h('label', { class: 'field' }, h('span', {}, 'Preço pedido (Dρ)'), inputPreco)
-      ),
-      submitBtn
-    );
-
-    const ownedWrap = h('div', { class: 'card-list' });
-    MOCK_DATA.meusAtivos.forEach((item) => {
-      ownedWrap.appendChild(
-        h(
-          'div',
-          { class: 'item-card' },
-          h(
-            'div',
-            { class: 'item-meta' },
-            h('strong', { class: 'item-title' }, item.nome),
-            h('span', { class: 'item-sub' }, `Referência de mercado: ${formatDracma(item.referencia)}`)
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'action-btn action-btn--sm',
-              onClick: () => {
-                selectCategoria.value = item.categoria;
-                selectAtivo.replaceChildren(...buildAssetNumberOptions(item.categoria));
-                selectAtivo.value = String(item.ativoId);
-                inputPreco.value = String(item.referencia);
-                inputPreco.focus();
-                setFeedback(`${item.nome} selecionado no formulário acima.`, 'info');
-              },
-            },
-            'Selecionar'
-          )
-        )
-      );
-    });
-
-    modalBody.append(
-      h('p', { class: 'modal-note' }, 'Registre uma intenção de venda para Casas (1–39), Fazendas (1–9) ou Lotes Minerais (1–11).'),
-      form,
-      h('hr', { class: 'section-divider' }),
-      h('span', { class: 'badge-label' }, 'Ativos simulados em posse'),
-      ownedWrap
-    );
-  }
-
-  function renderAnunciar() {
-    const inputTitulo = h('input', {
-      type: 'text',
-      maxlength: '60',
-      placeholder: 'Ex: Vendo cota da Fazenda #02',
-      required: true,
-    });
+    const inputTitulo = h('input', { type: 'text', maxlength: '60', placeholder: 'Ex: Vendo cota da Fazenda #02', required: true });
     const selectCat = h(
       'select',
       {},
@@ -685,17 +488,69 @@
       h('option', { value: 'Lotes Minerais (1–11)' }, 'Lotes Minerais (1–11)'),
       h('option', { value: 'Serviços / Outros' }, 'Serviços / Outros')
     );
-    const inputPreco = h('input', {
-      type: 'number',
-      min: '0',
-      step: '1',
-      placeholder: 'Opcional (Dρ)',
-    });
-    const inputDesc = h('textarea', {
-      maxlength: '200',
-      placeholder: 'Descreva condições, troca ou detalhes da oferta.',
-      required: true,
-    });
+    const inputPreco = h('input', { type: 'number', min: '1', step: '1', placeholder: 'Preço em Dρ (ou vazio)' });
+    const inputDesc = h('textarea', { maxlength: '200', placeholder: 'Condições para venda a jogadores.', required: true });
+    const submitBtn = h('button', { type: 'submit', class: 'action-btn' }, 'Publicar venda para jogadores');
+
+    const form = h(
+      'form',
+      {
+        class: 'modal-form',
+        onSubmit: async (event) => {
+          event.preventDefault();
+          const title = inputTitulo.value.trim();
+          const description = inputDesc.value.trim();
+          if (!title || !description) {
+            setFeedback('Preencha título e descrição.', 'error');
+            return;
+          }
+          submitBtn.disabled = true;
+          setFeedback('Publicando oferta no Mural...', 'info');
+          try {
+            await apiFetch('/api/ads', {
+              method: 'POST',
+              body: JSON.stringify({
+                title,
+                category: selectCat.value,
+                price: inputPreco.value === '' ? null : Number(inputPreco.value),
+                description,
+              }),
+            });
+            setFeedback('Oferta publicada em Mercado (Players) -> À Venda!', 'success');
+            form.reset();
+          } catch (err) {
+            if (err.status !== 401) setFeedback(err.message || 'Erro ao publicar oferta.', 'error');
+          } finally {
+            submitBtn.disabled = false;
+          }
+        },
+      },
+      h('label', { class: 'field' }, h('span', {}, 'Título'), inputTitulo),
+      h(
+        'div',
+        { class: 'form-grid' },
+        h('label', { class: 'field' }, h('span', {}, 'Categoria'), selectCat),
+        h('label', { class: 'field' }, h('span', {}, 'Preço (Dρ)'), inputPreco)
+      ),
+      h('label', { class: 'field' }, h('span', {}, 'Descrição'), inputDesc),
+      submitBtn
+    );
+
+    modalBody.append(h('p', { class: 'modal-note' }, 'Publique uma venda direta para outros jogadores no Mural da Ágora.'), form);
+  }
+
+  function renderAnunciar() {
+    const inputTitulo = h('input', { type: 'text', maxlength: '60', placeholder: 'Ex: Vendo cota da Fazenda #02', required: true });
+    const selectCat = h(
+      'select',
+      {},
+      h('option', { value: 'Casas (1–39)' }, 'Casas (1–39)'),
+      h('option', { value: 'Fazendas (1–9)' }, 'Fazendas (1–9)'),
+      h('option', { value: 'Lotes Minerais (1–11)' }, 'Lotes Minerais (1–11)'),
+      h('option', { value: 'Serviços / Outros' }, 'Serviços / Outros')
+    );
+    const inputPreco = h('input', { type: 'number', min: '0', step: '1', placeholder: 'Opcional (Dρ)' });
+    const inputDesc = h('textarea', { maxlength: '200', placeholder: 'Descreva condições, troca ou detalhes da oferta.', required: true });
     const submitBtn = h('button', { type: 'submit', class: 'action-btn' }, 'Publicar anúncio');
     const listWrap = h('div', { class: 'card-list' });
 
@@ -730,9 +585,7 @@
           );
         });
       } catch (err) {
-        listWrap.replaceChildren(
-          h('p', { class: 'modal-note' }, err.message || 'Não foi possível carregar o mural.')
-        );
+        listWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Não foi possível carregar o mural.'));
       }
     };
 
@@ -765,9 +618,7 @@
             form.reset();
             await loadAds();
           } catch (err) {
-            if (err.status !== 401) {
-              setFeedback(err.message || 'Erro ao publicar anúncio.', 'error');
-            }
+            if (err.status !== 401) setFeedback(err.message || 'Erro ao publicar anúncio.', 'error');
           } finally {
             submitBtn.disabled = false;
           }
@@ -784,13 +635,7 @@
       submitBtn
     );
 
-    modalBody.append(
-      form,
-      h('hr', { class: 'section-divider' }),
-      h('span', { class: 'badge-label' }, 'Mural recente'),
-      listWrap
-    );
-
+    modalBody.append(form, h('hr', { class: 'section-divider' }), h('span', { class: 'badge-label' }, 'Mural recente'), listWrap);
     loadAds();
   }
 
@@ -810,7 +655,6 @@
         const data = await apiFetch(`/api/transactions?scope=${scope}`);
         const rows = data.transactions || [];
         listWrap.replaceChildren();
-
         if (rows.length === 0) {
           listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhuma transação registrada ainda.'));
           return;
@@ -836,9 +680,7 @@
         });
       } catch (err) {
         if (err.status === 401) return;
-        listWrap.replaceChildren(
-          h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar histórico.')
-        );
+        listWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar histórico.'));
         setFeedback('Não foi possível consultar o histórico na API.', 'error');
       }
     };
@@ -862,12 +704,7 @@
     });
 
     modalBody.append(
-      h(
-        'div',
-        { class: 'ledger-head' },
-        h('span', {}, 'archeía-synallagón · ἀρχεῖα συναλλαγῶν'),
-        h('span', {}, 'Livro Razão')
-      ),
+      h('div', { class: 'ledger-head' }, h('span', {}, 'archeía-synallagón · ἀρχεῖα συναλλαγῶν'), h('span', {}, 'Livro Razão')),
       tabsWrap,
       listWrap
     );
@@ -875,118 +712,77 @@
   }
 
   async function renderNoticias() {
-    const listWrap = h('div', { class: 'card-list' },
-      h('p', { class: 'modal-note' }, 'Carregando manchetes do Império Espartano...')
-    );
-    modalBody.append(
-      h('p', { class: 'modal-note' }, 'Boletins oficiais do Tesouro Monetário Espartano. Clique em uma manchete para ler na íntegra.'),
-      listWrap
-    );
+    const listWrap = h('div', { class: 'card-list' }, h('p', { class: 'modal-note' }, 'Carregando manchetes do Império Espartano...'));
+    modalBody.append(h('p', { class: 'modal-note' }, 'Boletins oficiais do Tesouro Monetário Espartano.'), listWrap);
 
     try {
       const res = await fetch(`${API_URL}/api/news`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Erro ao carregar notícias.');
-
       const items = data.news || [];
       listWrap.replaceChildren();
       if (items.length === 0) {
         listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhuma manchete publicada ainda.'));
         return;
       }
-
       items.forEach((news) => {
         const hasImg = Boolean(news.image_url);
-        const card = h(
-          'a',
-          {
-            href: `./noticia.html?id=${encodeURIComponent(news.id)}`,
-            class: hasImg ? 'news-card' : 'news-card news-card--no-img',
-          },
-          hasImg ? h('img', { src: news.image_url, alt: news.title, class: 'news-thumb', loading: 'lazy' }) : null,
+        listWrap.appendChild(
           h(
-            'div',
-            { class: 'news-copy' },
-            h('strong', { class: 'item-title' }, news.title),
-            h('span', { class: 'item-sub' }, news.summary),
-            h('span', { class: 'news-read' }, 'Ler notícia completa →')
+            'a',
+            { href: `./noticia.html?id=${encodeURIComponent(news.id)}`, class: hasImg ? 'news-card' : 'news-card news-card--no-img' },
+            hasImg ? h('img', { src: news.image_url, alt: news.title, class: 'news-thumb', loading: 'lazy' }) : null,
+            h(
+              'div',
+              { class: 'news-copy' },
+              h('strong', { class: 'item-title' }, news.title),
+              h('span', { class: 'item-sub' }, news.summary),
+              h('span', { class: 'news-read' }, 'Ler notícia completa →')
+            )
           )
         );
-        listWrap.appendChild(card);
       });
     } catch (err) {
-      listWrap.replaceChildren(
-        h('p', { class: 'modal-note' }, err.message || 'Erro ao consultar notícias da API.')
-      );
-      setFeedback('Não foi possível carregar as manchetes.', 'error');
+      listWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao consultar notícias da API.'));
     }
   }
 
   async function renderLeaderboard() {
-    const listWrap = h(
-      'div',
-      { class: 'card-list' },
-      h('p', { class: 'modal-note' }, 'Consultando o tesouro imperial...')
-    );
-
-    modalBody.append(
-      h('p', { class: 'modal-note' }, 'Ranking oficial dos guerreiros por saldo em dracmas-reais (Dρ).'),
-      listWrap
-    );
+    const listWrap = h('div', { class: 'card-list' }, h('p', { class: 'modal-note' }, 'Consultando o tesouro imperial...'));
+    modalBody.append(h('p', { class: 'modal-note' }, 'Ranking oficial dos guerreiros por saldo em dracmas-reais (Dρ).'), listWrap);
 
     try {
       const res = await fetch(`${API_URL}/api/leaderboard`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Erro ao carregar ranking.');
-
       const rows = data.leaderboard || [];
       listWrap.replaceChildren();
-
-      if (rows.length === 0) {
-        listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum guerreiro registrado ainda.'));
-        return;
-      }
-
       rows.forEach((entry) => {
         const isMe = entry.username.toLowerCase() === currentUsername.toLowerCase();
         listWrap.appendChild(
           h(
             'div',
-            {
-              class: 'item-card',
-              style: isMe ? 'border-color: var(--gold-bright); background: rgba(214, 162, 76, 0.12);' : '',
-            },
+            { class: 'item-card', style: isMe ? 'border-color: var(--gold-bright); background: rgba(214, 162, 76, 0.12);' : '' },
             h(
               'div',
               { class: 'item-meta' },
               h('strong', { class: 'item-title' }, `#${entry.rank} — ${entry.username}${isMe ? ' (você)' : ''}`),
               h('span', { class: 'item-sub' }, entry.role === 'admin' ? 'Administrador' : 'Cidadão')
             ),
-            h(
-              'div',
-              { class: 'item-right' },
-              h('span', { class: 'item-price' }, formatDracma(entry.balance))
-            )
+            h('div', { class: 'item-right' }, h('span', { class: 'item-price' }, formatDracma(entry.balance)))
           )
         );
       });
     } catch (err) {
-      listWrap.replaceChildren(
-        h('p', { class: 'modal-note' }, err.message || 'Erro ao consultar o ranking.')
-      );
-      setFeedback('Não foi possível carregar o leaderboard.', 'error');
+      listWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao consultar o ranking.'));
     }
   }
 
   const BASE_MONEY_SUPPLY = 10000;
-  let currentInflation = {
-    factor: 1.0,
-    totalSupply: BASE_MONEY_SUPPLY,
-    source: 'estimado',
-  };
+  let currentInflation = { factor: 1.0, totalSupply: BASE_MONEY_SUPPLY, source: 'estimado' };
 
   const GOVERNMENT_BUYBACK = [
-    { id: 'minerio-ferro', nome: 'Minério de Ferro', basePrice: 30, detalhe: 'Compra direta pelo Tesouro Nacional.' },
+    { id: 'minerio-ferro', nome: 'Minério de Ferro', basePrice: 30, detalhe: 'Recompra direta pelo Tesouro Nacional.' },
     { id: 'terra-rara', nome: 'Terras Raras', basePrice: 120, detalhe: 'Minério estratégico dos Lotes 1–11.' },
     { id: 'saca-trigo', nome: 'Saca de Trigo', basePrice: 22, detalhe: 'Colheita das Fazendas 1–9.' },
   ];
@@ -1001,38 +797,7 @@
       const lbRes = await fetch(`${API_URL}/api/leaderboard`);
       if (lbRes.ok) {
         const lbData = await lbRes.json();
-        const rows = lbData.leaderboard || [];
-        totalCirculante = rows.reduce((acc, r) => acc + (Number(r.balance) || 0), 0);
-      }
-    } catch {}
-
-    try {
-      const res = await fetch(`${API_URL}/api/shop`);
-      if (res.ok) {
-        const data = await res.json();
-        const minted = Number(
-          data.total_minted ?? data.minted_total ?? data.circulating_supply ?? data.total_supply
-        );
-        const baseline = Number(
-          data.baseline_supply ?? data.base_supply ?? BASE_MONEY_SUPPLY
-        );
-        if (Number.isFinite(minted) && minted > 0 && Number.isFinite(baseline) && baseline > 0) {
-          currentInflation = {
-            factor: Math.max(1.0, minted / baseline),
-            totalSupply: minted,
-            source: 'emissão',
-          };
-          return currentInflation;
-        }
-        const rate = Number(data.inflation_rate);
-        if (Number.isFinite(rate) && rate > 0) {
-          currentInflation = {
-            factor: Math.max(1.0, 1 + rate / 100),
-            totalSupply: totalCirculante,
-            source: totalCirculante > 0 ? 'circulação' : 'api',
-          };
-          return currentInflation;
-        }
+        totalCirculante = (lbData.leaderboard || []).reduce((acc, r) => acc + (Number(r.balance) || 0), 0);
       }
     } catch {}
 
@@ -1047,76 +812,25 @@
   async function renderLoja() {
     let section = 'tesouro';
     let sub = 'propriedades';
-    let shopItemsCache = [];
-    let dynamicCategories = [];
 
-    const inflationEl = h(
-      'div',
-      { class: 'inflation-banner' },
-      h('span', {}, 'Calculando índice de inflação imperial...')
-    );
+    const inflationEl = h('div', { class: 'inflation-banner' }, h('span', {}, 'Calculando índice de inflação imperial...'));
     const sectionsWrap = h('div', { class: 'shop-sections' });
     const subtabsWrap = h('div', { class: 'shop-subtabs' });
     const contentWrap = h('div', { class: 'card-list' });
 
-    const normalizeCat = (raw) => String(raw || 'Geral').trim() || 'Geral';
-
-    const loadShopCategories = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/shop`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.items) && data.items.length > 0) {
-            shopItemsCache = data.items.map((it) => ({
-              id: it.id,
-              nome: it.name,
-              categoria: normalizeCat(it.category),
-              basePrice: Number(it.base_price ?? it.price) || 0,
-              adjustedPrice: Number(it.adjusted_price ?? it.price) || 0,
-              stock: Number(it.stock ?? 0),
-              detalhe: it.description || 'Item oficial do Tesouro.',
-            }));
-          } else {
-            shopItemsCache = [];
-          }
-        }
-      } catch {
-        shopItemsCache = [];
-      }
-
-      const mapCats = new Map();
-      shopItemsCache.forEach((it) => {
-        const key = it.categoria.toLowerCase();
-        if (!mapCats.has(key)) {
-          mapCats.set(key, it.categoria);
-        }
-      });
-      dynamicCategories = Array.from(mapCats.entries()).map(([key, label]) => ({
-        key: `cat:${key}`,
-        label,
-      }));
-    };
-
-    const getSubOptions = () => {
-      if (section === 'tesouro') {
-        return [
-          { key: 'propriedades', label: 'Propriedades' },
-          ...dynamicCategories,
-        ];
-      }
-      return [
-        { key: 'venda', label: 'À Venda (Players)' },
-        { key: 'vender', label: 'Vender ao Tesouro / Anunciar' },
-      ];
-    };
+    const getSubOptions = () => (section === 'tesouro'
+      ? [{ key: 'propriedades', label: 'Propriedades' }]
+      : [
+          { key: 'venda', label: 'À Venda (Players)' },
+          { key: 'vender', label: 'Vender ao Tesouro' },
+        ]);
 
     const renderInflationBanner = () => {
       const pct = ((currentInflation.factor - 1) * 100).toFixed(1);
       const sinal = Number(pct) >= 0 ? `+${pct}%` : `${pct}%`;
-      const fonte = currentInflation.source === 'emissão' ? 'emissão oficial' : 'em circulação';
       inflationEl.replaceChildren(
         h('span', {}, 'Inflação automática ', h('strong', {}, `${currentInflation.factor.toFixed(2)}x (${sinal})`)),
-        h('span', { class: 'item-sub' }, `Base (${fonte}): ${formatDracma(currentInflation.totalSupply)}`)
+        h('span', { class: 'item-sub' }, `Base: ${formatDracma(currentInflation.totalSupply)}`)
       );
     };
 
@@ -1134,8 +848,7 @@
               class: `shop-section-btn${section === s.key ? ' is-active' : ''}`,
               onClick: () => {
                 section = s.key;
-                const opts = getSubOptions();
-                sub = opts[0].key;
+                sub = getSubOptions()[0].key;
                 renderSectionButtons();
                 renderSubtabs();
                 renderContent();
@@ -1177,10 +890,6 @@
           const data = await apiFetch('/api/properties');
           const properties = data.properties || [];
           contentWrap.replaceChildren();
-          if (properties.length === 0) {
-            contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhuma propriedade disponível.'));
-            return;
-          }
           properties.forEach((item) => {
             const disponivel = AVAILABLE_OWNERS.has(item.owner);
             const precoFinal = applyInflation(item.price_or_rent);
@@ -1202,9 +911,7 @@
                     } else {
                       btn.disabled = false;
                     }
-                  } catch {
-                    // 401 já redireciona
-                  }
+                  } catch {}
                 },
               },
               disponivel ? 'Comprar' : 'Indisponível'
@@ -1221,80 +928,14 @@
                   h('span', { class: 'item-sub' }, `${item.location} · ${item.yield_or_detail || ''}`),
                   h('span', { class: 'item-sub' }, `Proprietário: ${item.owner}`)
                 ),
-                h(
-                  'div',
-                  { class: 'item-right' },
-                  h('span', { class: 'item-price' }, formatDracma(precoFinal)),
-                  btn
-                )
+                h('div', { class: 'item-right' }, h('span', { class: 'item-price' }, formatDracma(precoFinal)), btn)
               )
             );
           });
         } catch (err) {
           if (err.status === 401) return;
-          contentWrap.replaceChildren(
-            h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar propriedades.')
-          );
+          contentWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar propriedades.'));
         }
-        return;
-      }
-
-      if (section === 'tesouro' && sub.startsWith('cat:')) {
-        const catKey = sub.slice(4);
-        const items = shopItemsCache.filter((it) => it.categoria.toLowerCase() === catKey);
-        if (items.length === 0) {
-          contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum item nesta categoria.'));
-          return;
-        }
-        items.forEach((item) => {
-          const precoFinal = item.adjustedPrice ? item.adjustedPrice : applyInflation(item.basePrice);
-          const btn = h(
-            'button',
-            {
-              type: 'button',
-              class: 'action-btn action-btn--sm',
-              onClick: async () => {
-                btn.disabled = true;
-                setFeedback(`Enviando compra de ${item.nome}...`, 'info');
-                const res = await enviarTransacao('suprimento', {
-                  itemId: item.id,
-                  nome: item.nome,
-                  preco: precoFinal,
-                  fatorInflacao: currentInflation.factor,
-                });
-                setFeedback(
-                  res.ok
-                    ? `${item.nome} solicitado por ${formatDracma(precoFinal)} (aguardando rota /api/shop/buy no backend).`
-                    : res.message,
-                  res.ok ? 'info' : 'error'
-                );
-                btn.disabled = false;
-              },
-            },
-            'Comprar'
-          );
-
-          contentWrap.appendChild(
-            h(
-              'div',
-              { class: 'item-card' },
-              h(
-                'div',
-                { class: 'item-meta' },
-                h('strong', { class: 'item-title' }, item.nome),
-                h('span', { class: 'item-sub' }, item.detalhe),
-                h('span', { class: 'tag tag--estavel' }, item.categoria)
-              ),
-              h(
-                'div',
-                { class: 'item-right' },
-                h('span', { class: 'item-price' }, formatDracma(precoFinal)),
-                h('span', { class: 'item-sub' }, `Base: ${formatDracma(item.basePrice)}`),
-                btn
-              )
-            )
-          );
-        });
         return;
       }
 
@@ -1311,35 +952,64 @@
           }
 
           anuncios.forEach((anuncio) => {
-            const isOwner =
-              String(anuncio.author || '').toLowerCase() === String(currentUsername || '').toLowerCase();
+            const isOwner = String(anuncio.author || '').toLowerCase() === String(currentUsername || '').toLowerCase();
             const canDelete = isOwner || currentRole === 'admin';
+            const canBuy = !isOwner && anuncio.price !== null && Number(anuncio.price) > 0;
 
-            const deleteBtn = canDelete
-              ? h(
-                  'button',
-                  {
-                    type: 'button',
-                    class: 'action-btn action-btn--sm',
-                    onClick: async () => {
-                      if (!window.confirm(`Apagar o anúncio "${anuncio.title}"?`)) return;
-                      deleteBtn.disabled = true;
-                      setFeedback('Apagando anúncio...', 'info');
-                      try {
-                        await apiFetch(`/api/ads/${anuncio.id}`, { method: 'DELETE' });
-                        setFeedback('Anúncio removido do Mural.', 'success');
-                        renderContent();
-                      } catch (err) {
-                        if (err.status !== 401) {
-                          setFeedback(err.message || 'Erro ao apagar anúncio.', 'error');
-                          deleteBtn.disabled = false;
-                        }
+            const actions = [];
+            if (canBuy) {
+              const buyBtn = h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'action-btn action-btn--sm',
+                  onClick: async () => {
+                    buyBtn.disabled = true;
+                    setFeedback('Liquidando compra atômica...', 'info');
+                    try {
+                      const res = await apiFetch(`/api/ads/${anuncio.id}/buy`, { method: 'POST' });
+                      updateBalanceUI(res.balance);
+                      setFeedback(`Anúncio "${anuncio.title}" comprado! Saldo: ${formatDracma(res.balance)}.`, 'success');
+                      renderContent();
+                    } catch (err) {
+                      if (err.status !== 401) {
+                        setFeedback(err.message || 'Erro ao comprar anúncio.', 'error');
+                        buyBtn.disabled = false;
                       }
-                    },
+                    }
                   },
-                  'Apagar'
-                )
-              : null;
+                },
+                'Comprar'
+              );
+              actions.push(buyBtn);
+            }
+
+            if (canDelete) {
+              const deleteBtn = h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'action-btn action-btn--sm',
+                  onClick: async () => {
+                    if (!window.confirm(`Apagar o anúncio "${anuncio.title}"?`)) return;
+                    deleteBtn.disabled = true;
+                    setFeedback('Apagando anúncio...', 'info');
+                    try {
+                      await apiFetch(`/api/ads/${anuncio.id}`, { method: 'DELETE' });
+                      setFeedback('Anúncio removido do Mural.', 'success');
+                      renderContent();
+                    } catch (err) {
+                      if (err.status !== 401) {
+                        setFeedback(err.message || 'Erro ao apagar anúncio.', 'error');
+                        deleteBtn.disabled = false;
+                      }
+                    }
+                  },
+                },
+                'Apagar'
+              );
+              actions.push(deleteBtn);
+            }
 
             contentWrap.appendChild(
               h(
@@ -1356,24 +1026,20 @@
                   'div',
                   { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
                   h('span', { class: 'item-sub' }, `${anuncio.category || 'Geral'} · por @${anuncio.author || 'player'}`),
-                  deleteBtn
+                  h('div', { style: 'display:flex; gap:0.4rem;' }, ...actions)
                 )
               )
             );
           });
         } catch (err) {
           if (err.status === 401) return;
-          contentWrap.replaceChildren(
-            h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar anúncios.')
-          );
+          contentWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar anúncios.'));
         }
         return;
       }
 
       if (section === 'mercado' && sub === 'vender') {
-        contentWrap.appendChild(
-          h('p', { class: 'modal-note' }, 'Venda minérios e colheitas diretamente ao Tesouro (valores ajustados pela inflação):')
-        );
+        contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Recompra direta pelo Tesouro (ajustada pela inflação):'));
         GOVERNMENT_BUYBACK.forEach((item) => {
           const precoPago = applyInflation(item.basePrice);
           const btn = h(
@@ -1381,15 +1047,26 @@
             {
               type: 'button',
               class: 'action-btn action-btn--sm',
-              onClick: () => {
-                setFeedback(
-                  `Cotação atual do Tesouro para ${item.nome}: ${formatDracma(precoPago)} (aguardando rota de venda no backend).`,
-                  'info'
-                );
+              onClick: async () => {
+                btn.disabled = true;
+                setFeedback(`Vendendo ${item.nome} ao Tesouro...`, 'info');
+                try {
+                  const res = await apiFetch('/api/treasury/buyback', {
+                    method: 'POST',
+                    body: JSON.stringify({ itemId: item.id, quantity: 1 }),
+                  });
+                  updateBalanceUI(res.balance);
+                  setFeedback(`Venda concluída: +${formatDracma(res.total_price)}. Saldo: ${formatDracma(res.balance)}.`, 'success');
+                } catch (err) {
+                  if (err.status !== 401) setFeedback(err.message || 'Erro na recompra.', 'error');
+                } finally {
+                  btn.disabled = false;
+                }
               },
             },
             'Vender'
           );
+
           contentWrap.appendChild(
             h(
               'div',
@@ -1400,12 +1077,7 @@
                 h('strong', { class: 'item-title' }, item.nome),
                 h('span', { class: 'item-sub' }, item.detalhe)
               ),
-              h(
-                'div',
-                { class: 'item-right' },
-                h('span', { class: 'item-price item-price--in' }, formatDracma(precoPago)),
-                btn
-              )
+              h('div', { class: 'item-right' }, h('span', { class: 'item-price item-price--in' }, formatDracma(precoPago)), btn)
             )
           );
         });
@@ -1413,7 +1085,7 @@
     };
 
     modalBody.append(inflationEl, sectionsWrap, subtabsWrap, contentWrap);
-    await Promise.all([fetchInflation(), loadShopCategories()]);
+    await fetchInflation();
     renderInflationBanner();
     renderSectionButtons();
     renderSubtabs();
@@ -1423,7 +1095,7 @@
   const ACTIONS = {
     transferir: { kicker: 'Remessa Oficial · .pay', title: 'Transferir', render: renderTransferir },
     comprar: { kicker: 'Mercado do Império', title: 'Comprar', render: renderComprar },
-    vender: { kicker: 'Mercado do Império', title: 'Vender', render: renderVender },
+    vender: { kicker: 'Mercado do Império', title: 'Vender para Jogadores', render: renderVender },
     anunciar: { kicker: 'Mural da Ágora', title: 'Anunciar', render: renderAnunciar },
     registro: { kicker: 'archeía-synallagón', title: 'Registro de transações', render: renderRegistro },
     noticias: { kicker: 'Portal do Império Espartano', title: 'Notícias econômicas', render: renderNoticias },
@@ -1434,14 +1106,12 @@
   function openActionModal(actionKey) {
     const config = ACTIONS[actionKey];
     if (!config) return;
-
     currentModalAction = actionKey;
     modalKicker.textContent = config.kicker;
     modalTitle.textContent = config.title;
     modalBody.replaceChildren();
     clearFeedback();
     config.render();
-
     modalBackdrop.classList.add('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'false');
     if (modalClose) modalClose.focus();
@@ -1465,34 +1135,23 @@
   actionButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const action = btn.dataset.action;
-      const isOpen = modalBackdrop.classList.contains('is-open');
-
-      if (isOpen && currentModalAction === action) {
+      if (modalBackdrop.classList.contains('is-open') && currentModalAction === action) {
         closeModal();
         return;
       }
-
       openActionModal(action);
     });
   });
 
-  if (modalClose) {
-    modalClose.addEventListener('click', closeModal);
-  }
-
-  modalBackdrop.addEventListener('click', (event) => {
-    if (event.target === modalBackdrop) closeModal();
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && modalBackdrop.classList.contains('is-open')) {
-      closeModal();
-    }
+  if (modalClose) modalClose.addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modalBackdrop.classList.contains('is-open')) closeModal();
   });
 
   if (btnMap) {
-    btnMap.addEventListener('click', (event) => {
-      event.preventDefault();
+    btnMap.addEventListener('click', (e) => {
+      e.preventDefault();
       navigateWithFade('./mapa.html');
     });
   }
@@ -1524,10 +1183,7 @@
         wrap.appendChild(
           h(
             'a',
-            {
-              href: `./noticia.html?id=${encodeURIComponent(news.id)}`,
-              class: hasImg ? 'news-card' : 'news-card news-card--no-img',
-            },
+            { href: `./noticia.html?id=${encodeURIComponent(news.id)}`, class: hasImg ? 'news-card' : 'news-card news-card--no-img' },
             hasImg ? h('img', { src: news.image_url, alt: news.title, class: 'news-thumb', loading: 'lazy' }) : null,
             h(
               'div',
@@ -1552,7 +1208,6 @@
 
     currentUsername = getUsuarioLogado();
     updateUserUI(currentUsername || '...');
-
     loadHomeNews();
 
     try {

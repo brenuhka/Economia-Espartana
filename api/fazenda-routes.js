@@ -154,8 +154,8 @@ module.exports = function criarRotasFazenda(db) {
         usuario: user ? { username: user.username, balance: Number(user.balance) } : null,
         servidor: {
           timestamp: agora.getTime(),
-          hora_formatada: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          periodo: getPeriodo(agora.getHours()),
+          hora_formatada: agora.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }),
+          periodo: getPeriodo(Number(agora.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }))),
         },
         cultura: {
           ...cultura,

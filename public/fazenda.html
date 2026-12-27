@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clareiras & Fazendas — Império Espartano</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0907;
+      --panel: rgba(22, 16, 11, 0.88);
+      --border: #4a3620;
+      --border-soft: rgba(212, 175, 95, 0.22);
+      --gold: #d4a64a;
+      --gold-light: #f0ca72;
+      --gold-dark: #9c6f23;
+      --text: #f3eadc;
+      --muted: #a6957c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(168, 120, 42, 0.16) 0%, rgba(12, 9, 7, 0) 55%),
+        var(--bg);
+      color: var(--text);
+      padding: 24px 20px 40px;
+      min-height: 100vh;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    .header { text-align: center; margin-bottom: 20px; }
+    .header .crest { font-family: 'Cinzel', serif; font-size: 26px; color: var(--gold-light); line-height: 1; margin-bottom: 4px; }
+    .header .sub { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; }
+    .header h1 { font-family: 'Cinzel', serif; font-size: 28px; font-weight: 600; letter-spacing: 3px; margin: 4px 0 0; color: var(--text); text-transform: uppercase; }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding: 10px 16px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    }
+    .topbar .label { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 2px; color: var(--gold-light); text-transform: uppercase; }
+    .saldo-badge { font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-light); letter-spacing: 1px; margin-right: 12px; }
+
+    .canvas-wrap {
+      position: relative; border-radius: 6px; overflow: hidden;
+      border: 1px solid var(--border); box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+    canvas { display: block; width: 100%; height: auto; transition: filter .35s ease; }
+    .canvas-wrap.bloqueada canvas { filter: blur(6px) brightness(0.32); }
+
+    .lock-overlay {
+      display: none; position: absolute; inset: 0;
+      align-items: center; justify-content: center; flex-direction: column;
+      text-align: center; padding: 24px;
+      background: radial-gradient(circle, rgba(12, 9, 7, 0.5) 0%, rgba(12, 9, 7, 0.88) 100%);
+      z-index: 10;
+    }
+    .canvas-wrap.bloqueada .lock-overlay { display: flex; }
+    .lock-icon {
+      width: 66px; height: 66px; border-radius: 50%;
+      border: 1px solid var(--gold); background: rgba(20, 15, 10, 0.9);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px; box-shadow: 0 0 28px rgba(212, 166, 74, 0.25);
+    }
+    .lock-icon svg { width: 30px; height: 30px; fill: var(--gold-light); }
+    .lock-overlay h2 { font-family: 'Cinzel', serif; font-size: 22px; letter-spacing: 2.5px; text-transform: uppercase; margin: 0 0 6px; color: var(--gold-light); }
+    .lock-overlay p { margin: 0 0 18px; color: var(--muted); font-size: 13px; max-width: 420px; }
+
+    .hud {
+      position: absolute; top: 16px; left: 16px;
+      background: rgba(14, 10, 7, 0.84); backdrop-filter: blur(8px);
+      padding: 14px 18px; border-radius: 6px; border: 1px solid var(--border);
+      min-width: 260px; z-index: 5;
+    }
+    .canvas-wrap.bloqueada .hud { display: none; }
+    .hud h2 { font-family: 'Cinzel', serif; margin: 0 0 4px; font-size: 18px; letter-spacing: 1.5px; color: var(--gold-light); text-transform: uppercase; }
+    .hud small { color: var(--muted); display: block; font-size: 12px; margin-bottom: 8px; }
+    .bar { width: 100%; height: 6px; background: #241a12; border-radius: 3px; overflow: hidden; border: 1px solid var(--border); }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); width: 0%; transition: width .3s; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    button, select, input, a.btn-sec {
+      font-family: 'Cinzel', serif; font-size: 12px; font-weight: 600;
+      letter-spacing: 1.6px; text-transform: uppercase;
+      padding: 12px 18px; border-radius: 5px;
+      border: 1px solid var(--border); background: rgba(24, 17, 12, 0.9);
+      color: var(--text); cursor: pointer; transition: all .18s ease;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    }
+    select, input { font-family: 'Inter', sans-serif; text-transform: none; letter-spacing: 0.3px; font-size: 13px; font-weight: 500; }
+    button:hover:not(:disabled), a.btn-sec:hover { border-color: var(--gold); color: var(--gold-light); background: rgba(38, 27, 17, 0.95); }
+    button:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-gold {
+      background: linear-gradient(180deg, #e5b85a 0%, #b8842f 100%);
+      border-color: #f0ca72; color: #140e08;
+      box-shadow: 0 4px 16px rgba(212, 166, 74, 0.18);
+    }
+    .btn-gold:hover:not(:disabled) { background: linear-gradient(180deg, #f0ca72 0%, #c99238 100%); color: #0c0907; border-color: #fbe09c; }
+    .btn-sec { padding: 7px 14px; font-size: 11px; }
+
+    .log {
+      margin-top: 16px; padding: 13px 16px; background: var(--panel);
+      border: 1px solid var(--border); border-left: 2px solid var(--gold);
+      border-radius: 5px; color: var(--muted); font-size: 13px;
+    }
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82);
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #140f0a; border: 1px solid var(--gold-dark); border-radius: 6px;
+      padding: 22px; width: 100%; max-width: 500px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+    .modal-box h3 { font-family: 'Cinzel', serif; letter-spacing: 2px; text-transform: uppercase; margin-top: 0; color: var(--gold-light); }
+    .shop-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-soft); font-size: 13px; }
+    .shop-row span:last-child { color: var(--gold-light); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="crest">Λ</div>
+      <div class="sub">Império Espartano</div>
+      <h1>Clareiras &amp; Fazendas</h1>
+    </div>
+
+    <div class="topbar">
+      <span class="label">Visualizador Agrícola</span>
+      <div style="display:flex;align-items:center;">
+        <span class="saldo-badge" id="saldoUsuario"></span>
+        <a class="btn-sec" href="/menu.html">Voltar ao Menu</a>
+      </div>
+    </div>
+
+    <div class="canvas-wrap bloqueada" id="canvasWrap">
+      <canvas id="scene" width="960" height="440"></canvas>
+
+      <div class="hud">
+        <h2 id="tituloFazenda">Fazenda de Café</h2>
+        <small id="statusHora">--:-- • Carregando...</small>
+        <div class="bar"><div id="barraProg"></div></div>
+        <small id="statusSafra" style="margin-top:7px;margin-bottom:0;">Sem plantação ativa</small>
+      </div>
+
+      <div class="lock-overlay">
+        <div class="lock-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-3a2 2 0 1 1 4 0v3h-4V7Zm2 10a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/>
+          </svg>
+        </div>
+        <h2>Propriedade Bloqueada</h2>
+        <p>Você ainda não adquiriu esta fazenda. Adquira a escritura para revelar a propriedade, plantar, aplicar insumos e colher safras.</p>
+        <button class="btn-gold" onclick="comprarFazenda()" id="btnComprarFazenda">Adquirir Propriedade</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <select id="selectFazenda" onchange="carregarEstado()">
+        <option value="1">1 — Café</option>
+        <option value="2">2 — Trigo</option>
+        <option value="3">3 — Algodão</option>
+        <option value="4">4 — Feijão</option>
+        <option value="5">5 — Milho</option>
+        <option value="6">6 — Cana-de-açúcar</option>
+        <option value="7">7 — Arroz</option>
+        <option value="8">8 — Soja</option>
+        <option value="9">9 — Mandioca</option>
+      </select>
+      <button class="btn-gold acao-fazenda" onclick="abrirLoja()">Loja Agricultora</button>
+      <button class="acao-fazenda" onclick="aplicarAcao('agrotoxico')">Aplicar Agrotóxico</button>
+      <button class="acao-fazenda" onclick="aplicarAcao('adubo')">Aplicar Adubo (-2 Dias)</button>
+      <button class="acao-fazenda" onclick="aplicarAcao('colher')">Colher Safra</button>
+    </div>
+
+    <div class="log" id="log">Pronto para gerenciar sua fazenda.</div>
+  </div>
+
+  <div class="modal" id="modalLoja">
+    <div class="modal-box">
+      <h3>Loja Agricultora</h3>
+      <label style="color:var(--muted);font-size:12px;">Quantidade de sementes:</label><br />
+      <input type="number" id="qtdSementes" value="100" min="1" style="width:100%;margin:8px 0 12px;" />
+      <div id="listaLoja"></div>
+      <div style="margin-top:18px;display:flex;gap:10px;justify-content:flex-end;">
+        <button onclick="fecharLoja()">Fechar</button>
+        <button class="btn-gold" onclick="plantar()">Plantar na Fazenda</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    let estadoAtual = null;
+
+    const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? ''
+      : 'https://economia-espartana.onrender.com';
+
+    function getHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      const token = localStorage.getItem('token') || localStorage.getItem('tme_token') || localStorage.getItem('jwt');
+      if (token) h['Authorization'] = `Bearer ${token}`;
+      return h;
+    }
+
+    function log(msg) { document.getElementById('log').textContent = msg; }
+
+    // Temas únicos para cada uma das 9 fazendas
+    const TEMAS = {
+      1: { soloTop: '#3e5e22', soloBot: '#243a13', monta1: '#4c382c', monta2: '#33241c', planta: '#1b4322', madura: '#b91c1c', estrutura: 'casa', montanhaAlta: true }, // Café
+      2: { soloTop: '#8f7d32', soloBot: '#5e501d', monta1: '#6e5b3f', monta2: '#4d3e2a', planta: '#ca8a04', madura: '#facc15', estrutura: 'moinho', montanhaAlta: false }, // Trigo
+      3: { soloTop: '#526b38', soloBot: '#344722', monta1: '#57534e', monta2: '#3f3a36', planta: '#3f6212', madura: '#f5f5f4', estrutura: 'casa', montanhaAlta: false }, // Algodão
+      4: { soloTop: '#4c6e2f', soloBot: '#2f451d', monta1: '#544134', monta2: '#3b2d23', planta: '#2e6b2b', madura: '#7c2d12', estrutura: 'celeiro', montanhaAlta: false }, // Feijão
+      5: { soloTop: '#5b7a2c', soloBot: '#394f1a', monta1: '#5c4b37', monta2: '#3d3124', planta: '#3f7a2c', madura: '#eab308', estrutura: 'silo', montanhaAlta: false }, // Milho
+      6: { soloTop: '#3c6b32', soloBot: '#23421c', monta1: '#445240', monta2: '#2d382a', planta: '#4d7c0f', madura: '#a3e635', estrutura: 'riacho', montanhaAlta: false }, // Cana
+      7: { soloTop: '#2e595e', soloBot: '#1b383d', monta1: '#445254', monta2: '#2d383b', planta: '#22c55e', madura: '#86efac', estrutura: 'terraco', montanhaAlta: true }, // Arroz
+      8: { soloTop: '#4a6b31', soloBot: '#2d451c', monta1: '#595043', monta2: '#3d362d', planta: '#15803d', madura: '#d97706', estrutura: 'galpao', montanhaAlta: false }, // Soja
+      9: { soloTop: '#6e492e', soloBot: '#472d1b', monta1: '#593c28', monta2: '#3b271a', planta: '#365314', madura: '#a16207', estrutura: 'casa', montanhaAlta: true }, // Mandioca
+    };
+
+    function desenharNuvem(x, y, escala, cor) {
+      ctx.fillStyle = cor;
+      ctx.beginPath();
+      ctx.arc(x, y, 18 * escala, 0, Math.PI * 2);
+      ctx.arc(x + 20 * escala, y - 8 * escala, 22 * escala, 0, Math.PI * 2);
+      ctx.arc(x + 44 * escala, y, 16 * escala, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function desenharEstrutura(tipo, x, y, periodo) {
+      if (tipo === 'moinho') {
+        ctx.fillStyle = '#5c4632';
+        ctx.beginPath(); ctx.moveTo(x + 12, y + 52); ctx.lineTo(x + 24, y - 34); ctx.lineTo(x + 56, y - 34); ctx.lineTo(x + 68, y + 52); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#3b2416';
+        ctx.beginPath(); ctx.arc(x + 40, y - 34, 18, Math.PI, 0); ctx.fill();
+        // Pás do moinho
+        ctx.strokeStyle = '#d6c3a5'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x + 10, y - 62); ctx.lineTo(x + 70, y - 6); ctx.moveTo(x + 70, y - 62); ctx.lineTo(x + 10, y - 6); ctx.stroke();
+      } else if (tipo === 'silo') {
+        ctx.fillStyle = '#6b7280'; ctx.fillRect(x, y - 28, 36, 80);
+        ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(x + 18, y - 28, 18, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#783f22'; ctx.fillRect(x + 44, y + 8, 52, 44);
+        ctx.fillStyle = '#9a3412'; ctx.beginPath(); ctx.moveTo(x + 38, y + 8); ctx.lineTo(x + 70, y - 16); ctx.lineTo(x + 102, y + 8); ctx.closePath(); ctx.fill();
+      } else if (tipo === 'celeiro' || tipo === 'galpao') {
+        ctx.fillStyle = tipo === 'celeiro' ? '#7f1d1d' : '#4b5563';
+        ctx.fillRect(x, y, 96, 52);
+        ctx.fillStyle = '#292524';
+        ctx.beginPath(); ctx.moveTo(x - 10, y + 2); ctx.lineTo(x + 48, y - 30); ctx.lineTo(x + 106, y + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1c1917'; ctx.fillRect(x + 34, y + 18, 28, 34);
+      } else {
+        // Casa padrão
+        ctx.fillStyle = 'rgba(245, 235, 220, 0.22)';
+        ctx.beginPath(); ctx.arc(x + 70, y - 42, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 78, y - 54, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = periodo === 'noite' ? '#3b2416' : '#783f22'; ctx.fillRect(x, y, 86, 50);
+        ctx.fillStyle = '#4b3629'; ctx.fillRect(x + 62, y - 30, 12, 22);
+        ctx.fillStyle = periodo === 'noite' ? '#451a03' : '#9a3412';
+        ctx.beginPath(); ctx.moveTo(x - 10, y + 2); ctx.lineTo(x + 43, y - 34); ctx.lineTo(x + 96, y + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#2c170c'; ctx.fillRect(x + 14, y + 22, 16, 28);
+        ctx.fillStyle = periodo === 'noite' ? '#fbbf24' : '#fde68a'; ctx.fillRect(x + 44, y + 16, 16, 14);
+      }
+    }
+
+    function desenharCena(fazendaId, periodo, progresso) {
+      const tema = TEMAS[fazendaId] || TEMAS[1];
+      const w = canvas.width, h = canvas.height;
+      const horizonte = 248;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, horizonte);
+      if (periodo === 'manha') { grad.addColorStop(0, '#1e3a5f'); grad.addColorStop(0.55, '#d97706'); grad.addColorStop(1, '#fde68a'); }
+      else if (periodo === 'tarde') { grad.addColorStop(0, '#7c2d12'); grad.addColorStop(0.55, '#ea580c'); grad.addColorStop(1, '#fdba74'); }
+      else { grad.addColorStop(0, '#09070a'); grad.addColorStop(0.65, '#1e1624'); grad.addColorStop(1, '#3b2416'); }
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, horizonte);
+
+      if (periodo === 'noite') {
+        ctx.fillStyle = '#fef3c7';
+        for (let i = 0; i < 45; i++) ctx.fillRect((i * 113) % w, (i * 61) % 150, (i % 3 === 0 ? 2.5 : 1.5), (i % 3 === 0 ? 2.5 : 1.5));
+        ctx.beginPath(); ctx.arc(780, 74, 24, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const sunX = periodo === 'manha' ? 220 : 750;
+        const sunY = periodo === 'manha' ? 92 : 108;
+        const halo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 95);
+        halo.addColorStop(0, 'rgba(254,240,138,0.95)'); halo.addColorStop(0.4, 'rgba(245,158,11,0.35)'); halo.addColorStop(1, 'rgba(245,158,11,0)');
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sunX, sunY, 95, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const corNuvem = periodo === 'noite' ? 'rgba(255,255,255,0.06)' : 'rgba(255,247,237,0.22)';
+      desenharNuvem(120, 68, 1.0, corNuvem);
+      desenharNuvem(440, 52, 1.25, corNuvem);
+      desenharNuvem(810, 96, 0.85, corNuvem);
+
+      const pico1 = tema.montanhaAlta ? 98 : 165;
+      const pico2 = tema.montanhaAlta ? 82 : 155;
+      ctx.fillStyle = periodo === 'noite' ? '#1c1518' : tema.monta1;
+      ctx.beginPath(); ctx.moveTo(0, horizonte); ctx.quadraticCurveTo(180, pico1, 390, 200); ctx.quadraticCurveTo(640, pico2, w, 205); ctx.lineTo(w, horizonte); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = periodo === 'noite' ? '#140f10' : tema.monta2;
+      ctx.beginPath(); ctx.moveTo(0, horizonte); ctx.quadraticCurveTo(250, 170, 520, 215); ctx.quadraticCurveTo(760, 155, w, 225); ctx.lineTo(w, horizonte); ctx.closePath(); ctx.fill();
+
+      const campoGrad = ctx.createLinearGradient(0, horizonte, 0, h);
+      campoGrad.addColorStop(0, periodo === 'noite' ? '#142616' : tema.soloTop);
+      campoGrad.addColorStop(1, periodo === 'noite' ? '#0c190e' : tema.soloBot);
+      ctx.fillStyle = campoGrad; ctx.fillRect(0, horizonte, w, h - horizonte);
+
+      // Estrada ou riacho (cana-de-açúcar)
+      ctx.fillStyle = tema.estrutura === 'riacho' ? '#1d4ed8' : (periodo === 'noite' ? '#3b2416' : '#7c431e');
+      ctx.beginPath(); ctx.moveTo(w / 2 - 18, horizonte); ctx.lineTo(w / 2 + 18, horizonte); ctx.lineTo(w / 2 + 125, h); ctx.lineTo(w / 2 - 125, h); ctx.closePath(); ctx.fill();
+
+      desenharEstrutura(tema.estrutura, 105, horizonte - 48, periodo);
+
+      const linhas = 7;
+      for (let r = 0; r < linhas; r++) {
+        const t = r / (linhas - 1);
+        const y = horizonte + 22 + t * 155;
+        const tam = 5 + t * 13;
+        const altura = Math.max(4, Math.round((progresso / 100) * (10 + t * 14)) + 4);
+        const corPlanta = progresso >= 85 ? tema.madura : (periodo === 'noite' ? '#1c4523' : tema.planta);
+
+        ctx.fillStyle = tema.estrutura === 'terraco' ? 'rgba(56, 189, 248, 0.25)' : 'rgba(42, 24, 10, 0.45)';
+        ctx.fillRect(20, y, w / 2 - 55 - t * 90, 4 + t * 3);
+        ctx.fillRect(w / 2 + 35 + t * 90, y, w / 2 - 55 - t * 90, 4 + t * 3);
+
+        ctx.fillStyle = corPlanta;
+        for (let c = 0; c < 10; c++) {
+          const esp = 30 + t * 12;
+          const xL = 32 + c * esp;
+          const xR = w - 32 - c * esp - tam;
+          if (xL < w / 2 - 42 - t * 88) {
+            ctx.beginPath(); ctx.ellipse(xL + tam / 2, y - altura / 2, tam / 2, altura / 2, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          if (xR > w / 2 + 42 + t * 88) {
+            ctx.beginPath(); ctx.ellipse(xR + tam / 2, y - altura / 2, tam / 2, altura / 2, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+    }
+
+    function aplicarEstadoBloqueio(bloqueada) {
+      document.getElementById('canvasWrap').classList.toggle('bloqueada', bloqueada);
+      document.querySelectorAll('.acao-fazenda').forEach(btn => { btn.disabled = bloqueada; });
+    }
+
+    async function carregarEstado() {
+      const fazendaId = Number(document.getElementById('selectFazenda').value);
+      const res = await fetch(`${API_BASE}/api/fazenda/estado?fazenda_id=${fazendaId}`, { headers: getHeaders() });
+      const data = await res.json();
+      estadoAtual = data;
+
+      document.getElementById('saldoUsuario').textContent = data.usuario
+        ? `Saldo: ${Number(data.usuario.balance).toFixed(2)} Dρ`
+        : 'Modo Local';
+
+      document.getElementById('tituloFazenda').textContent = `Fazenda de ${data.cultura.nome}`;
+      document.getElementById('btnComprarFazenda').textContent = `Adquirir por ${data.cultura.precoFazenda} Dρ`;
+      const labelPeriodo = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' }[data.servidor.periodo];
+      document.getElementById('statusHora').textContent = `${labelPeriodo} • ${data.servidor.hora_formatada} (servidor)`;
+
+      let prog = 0;
+      if (data.fazenda.quantidade > 0 && data.fazenda.plantado_em) {
+        const total = data.fazenda.colheita_em - data.fazenda.plantado_em;
+        const decorrido = data.servidor.timestamp - data.fazenda.plantado_em;
+        prog = Math.max(0, Math.min(100, Math.round((decorrido / total) * 100)));
+        const tags = [];
+        if (data.fazenda.com_agrotoxico) tags.push('Agrotóxico (0% perda)');
+        if (data.fazenda.adubo_aplicado) tags.push('Adubada');
+        if (prog >= 100) tags.push('Pronta para colher!');
+        document.getElementById('statusSafra').textContent = `${data.fazenda.quantidade} sementes • ${prog}% ${tags.length ? '• ' + tags.join(' • ') : ''}`;
+      } else {
+        document.getElementById('statusSafra').textContent = 'Sem plantação ativa';
+      }
+      document.getElementById('barraProg').style.width = `${prog}%`;
+      desenharCena(fazendaId, data.servidor.periodo, prog);
+
+      const prop = data.propriedade;
+      const lockTitle = document.querySelector(".lock-overlay h2");
+      const lockDesc = document.querySelector(".lock-overlay p");
+      const btnComprar = document.getElementById("btnComprarFazenda");
+
+      if (prop && prop.ehMinha) {
+        aplicarEstadoBloqueio(false);
+      } else if (prop && !prop.disponivel) {
+        lockTitle.textContent = `Propriedade de ${prop.owner}`;
+        lockDesc.textContent = `Esta fazenda (${prop.name}) já pertence a ${prop.owner} e não está disponível para compra.`;
+        btnComprar.style.display = "none";
+        aplicarEstadoBloqueio(true);
+      } else if (prop && prop.disponivel) {
+        lockTitle.textContent = "Propriedade Disponível";
+        lockDesc.textContent = `${prop.name} está disponível para aquisição pelo valor atual de mercado.`;
+        btnComprar.style.display = "inline-flex";
+        btnComprar.textContent = `Adquirir por ${Number(prop.price || 0).toFixed(2)} Dρ`;
+        aplicarEstadoBloqueio(true);
+      } else {
+        lockTitle.textContent = "Propriedade Bloqueada";
+        lockDesc.textContent = "Não foi possível localizar esta fazenda no cadastro do Tesouro.";
+        btnComprar.style.display = "none";
+        aplicarEstadoBloqueio(true);
+      }
+    }
+
+    async function comprarFazenda() {
+      const fazenda_id = Number(document.getElementById('selectFazenda').value);
+      const res = await fetch(`${API_BASE}/api/fazenda/comprar-fazenda`, {
+        method: 'POST', headers: getHeaders(), body: JSON.stringify({ fazenda_id }),
+      });
+      const data = await res.json();
+      log(data.mensagem || data.erro);
+      carregarEstado();
+    }
+
+    function abrirLoja() {
+      if (!estadoAtual) return;
+      document.getElementById('listaLoja').innerHTML = estadoAtual.loja.culturas.map(c =>
+        `<div class="shop-row"><span>${c.id}. ${c.nome}</span><span>${c.semente.toFixed(2)} Dρ (vende ${c.venda.toFixed(2)})</span></div>`
+      ).join('') +
+      `<div class="shop-row"><span>Agrotóxico</span><span>${estadoAtual.loja.preco_agrotoxico.toFixed(2)} Dρ/un</span></div>
+       <div class="shop-row"><span>Adubo</span><span>${estadoAtual.loja.preco_adubo.toFixed(2)} Dρ/un</span></div>`;
+      document.getElementById('modalLoja').classList.add('open');
+    }
+
+    function fecharLoja() { document.getElementById('modalLoja').classList.remove('open'); }
+
+    async function plantar() {
+      const fazenda_id = Number(document.getElementById('selectFazenda').value);
+      const quantidade = Number(document.getElementById('qtdSementes').value || 100);
+      const res = await fetch(`${API_BASE}/api/fazenda/plantar`, {
+        method: 'POST', headers: getHeaders(), body: JSON.stringify({ fazenda_id, quantidade }),
+      });
+      const data = await res.json();
+      log(data.mensagem || data.erro);
+      fecharLoja();
+      carregarEstado();
+    }
+
+    async function aplicarAcao(acao) {
+      const fazenda_id = Number(document.getElementById('selectFazenda').value);
+      const res = await fetch(`${API_BASE}/api/fazenda/${acao}`, {
+        method: 'POST', headers: getHeaders(), body: JSON.stringify({ fazenda_id }),
+      });
+      const data = await res.json();
+      log(data.mensagem || data.erro);
+      carregarEstado();
+    }
+
+    carregarEstado();
+    setInterval(carregarEstado, 60000);
+  </script>
+</body>
+</html>

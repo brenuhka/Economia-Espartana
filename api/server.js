@@ -1175,7 +1175,7 @@ async function runWeeklyEconomyCycle(forcedCycleKey = null) {
       const owner = ownerRes.rows[0];
       if (!owner) continue;
 
-      if (prop.category === 'fazenda') {
+      if (false && prop.category === 'fazenda') { // Desativado: lucro agora vem apenas da colheita web
         const payout = Number(prop.weekly_amount) || 180;
         await tx.execute({
           sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ?',
@@ -1521,6 +1521,9 @@ app.put('/api/admin/transactions/:id', authMiddleware, adminMiddleware, async (r
   }
 });
 
+app.use(express.static(require("path").join(__dirname, "../public")));
+app.use("/api/fazenda", require("./fazenda-routes")(db));
+
 app.use((_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });
 });
@@ -1541,7 +1544,11 @@ let cycleTimer;
 
 initDb()
   .then(() => {
-    server = app.listen(PORT, () => {
+    server = 
+
+
+
+app.listen(PORT, () => {
       console.log(`[TME API] Servidor rodando em http://localhost:${PORT}`);
     });
 

@@ -789,7 +789,7 @@
 
   // ==================== LOJA & MERCADO ====================
 
-  const BASE_MONEY_SUPPLY = 10000;
+  const BASE_MONEY_SUPPLY = 100001;
   let currentInflation = { factor: 1.0, totalSupply: BASE_MONEY_SUPPLY, source: 'estimado' };
 
   const GOVERNMENT_BUYBACK = [

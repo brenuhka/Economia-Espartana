@@ -1317,23 +1317,40 @@ function renderAnunciar() {
         return;
       }
 
-      if (section === 'mercado' && sub === 'venda') {
-        MOCK_DATA.anuncios.forEach((anuncio) => {
-          contentWrap.appendChild(
-            h(
-              'div',
-              { class: 'item-card item-card--stack' },
+     if (section === 'mercado' && sub === 'venda') {
+        contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando anúncios dos players...'));
+        try {
+          const data = await apiFetch('/api/ads');
+          const anuncios = Array.isArray(data) ? data : (data.ads || []);
+          contentWrap.replaceChildren();
+
+          if (anuncios.length === 0) {
+            contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum anúncio no Mural da Ágora.'));
+            return;
+          }
+
+          anuncios.forEach((anuncio) => {
+            contentWrap.appendChild(
               h(
                 'div',
-                { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
-                h('strong', { class: 'item-title' }, anuncio.titulo),
-                h('span', { class: 'item-price' }, formatDracma(anuncio.preco))
-              ),
-              h('span', { class: 'item-sub' }, anuncio.descricao),
-              h('span', { class: 'item-sub' }, `${anuncio.categoria} · por @${anuncio.autor}`)
-            )
+                { class: 'item-card item-card--stack' },
+                h(
+                  'div',
+                  { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
+                  h('strong', { class: 'item-title' }, anuncio.title),
+                  h('span', { class: 'item-price' }, formatDracma(anuncio.price))
+                ),
+                h('span', { class: 'item-sub' }, anuncio.description || ''),
+                h('span', { class: 'item-sub' }, `${anuncio.category || 'Geral'} · por @${anuncio.author || 'player'}`)
+              )
+            );
+          });
+        } catch (err) {
+          if (err.status === 401) return;
+          contentWrap.replaceChildren(
+            h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar anúncios.')
           );
-        });
+        }
         return;
       }
 

@@ -73,9 +73,6 @@
   let currentRole = 'cidadao';
   let currentModalAction = null;
 
-  /**
-   * Utilitário seguro para criação de elementos DOM (evita XSS).
-   */
   function h(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
     Object.entries(attrs).forEach(([key, value]) => {
@@ -101,15 +98,21 @@
     return `${CURRENCY.symbol} ${new Intl.NumberFormat('pt-BR').format(num)}`;
   }
 
+  function formatAdPrice(price) {
+    if (price === null || price === undefined || price === '') return 'A combinar';
+    return formatDracma(price);
+  }
+
   function padAssetId(id) {
     return String(id).padStart(2, '0');
   }
 
   function updateUserUI(username) {
-    loggedUserEl.textContent = username || '—';
+    if (loggedUserEl) loggedUserEl.textContent = username || '—';
   }
 
   function updateBalanceUI(balance) {
+    if (!balanceEl) return;
     const formatted = new Intl.NumberFormat('pt-BR').format(Number(balance) || 0);
     balanceEl.textContent = `${CURRENCY.symbol} ${formatted}`;
   }
@@ -181,9 +184,6 @@
     return data;
   }
 
-  /**
-   * Lê usuário e saldo oficial em dracma-real (Dρ) via GET /api/me.
-   */
   async function getSaldo() {
     const data = await apiFetch('/api/me');
     const user = data.user || {};
@@ -204,10 +204,6 @@
     };
   }
 
-  /**
-   * Envia a intenção de transação para a API do Tesouro.
-   * Não altera o saldo localmente — atualiza apenas com o retorno oficial do servidor.
-   */
   async function enviarTransacao(tipo, payload) {
     try {
       if (tipo === 'transferir') {
@@ -261,6 +257,7 @@
   }
 
   function setFeedback(text, kind = 'info') {
+    if (!modalFeedback) return;
     modalFeedback.textContent = text;
     modalFeedback.className = 'modal-feedback';
     if (text && kind) modalFeedback.classList.add(`is-${kind}`);
@@ -280,8 +277,6 @@
     }
     return options;
   }
-
-  // --- Builders de conteúdo dos modais ---
 
   function renderTransferir() {
     const inputDestino = h('input', {
@@ -711,7 +706,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Erro ao carregar anúncios.');
 
-        const ads = data.ads || [];
+        const ads = Array.isArray(data) ? data : (data.ads || []);
         listWrap.replaceChildren();
         if (ads.length === 0) {
           listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum anúncio publicado ainda.'));
@@ -719,10 +714,6 @@
         }
 
         ads.forEach((anuncio) => {
-          const precoTexto = anuncio.price !== null && anuncio.price !== undefined
-            ? formatDracma(anuncio.price)
-            : 'A combinar';
-
           listWrap.appendChild(
             h(
               'div',
@@ -731,7 +722,7 @@
                 'div',
                 { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
                 h('strong', { class: 'item-title' }, anuncio.title),
-                h('span', { class: 'item-price' }, precoTexto)
+                h('span', { class: 'item-price' }, formatAdPrice(anuncio.price))
               ),
               h('span', { class: 'item-sub' }, anuncio.description),
               h('span', { class: 'item-sub' }, `${anuncio.category} · por @${anuncio.author}`)
@@ -987,20 +978,12 @@
     }
   }
 
-  // Catálogo base da Loja do Tesouro (valores base multiplicados pelo fator de inflação)
   const BASE_MONEY_SUPPLY = 10000;
   let currentInflation = {
     factor: 1.0,
     totalSupply: BASE_MONEY_SUPPLY,
     source: 'estimado',
   };
-
-  const TREASURY_SUPPLIES = [
-    { id: 'semente-oliva', nome: 'Sementes de Oliveira', categoria: 'Semente', basePrice: 25, detalhe: 'Plantio básico para Fazendas (1–9).' },
-    { id: 'semente-trigo', nome: 'Sementes de Trigo', categoria: 'Semente', basePrice: 40, detalhe: 'Colheita rápida em Fazendas (1–9).' },
-    { id: 'pa-ferro', nome: 'Pá de Ferro', categoria: 'Ferramenta', basePrice: 60, detalhe: 'Aumenta o rendimento da preparação de solo.' },
-    { id: 'picareta-bronze', nome: 'Picareta de Bronze', categoria: 'Ferramenta', basePrice: 95, detalhe: 'Essencial para extração em Lotes Minerais (1–11).' },
-  ];
 
   const GOVERNMENT_BUYBACK = [
     { id: 'minerio-ferro', nome: 'Minério de Ferro', basePrice: 30, detalhe: 'Compra direta pelo Tesouro Nacional.' },
@@ -1042,7 +1025,6 @@
           return currentInflation;
         }
         const rate = Number(data.inflation_rate);
-        // Só usa o inflation_rate da API se ele for maior que 0
         if (Number.isFinite(rate) && rate > 0) {
           currentInflation = {
             factor: Math.max(1.0, 1 + rate / 100),
@@ -1054,7 +1036,6 @@
       }
     } catch {}
 
-    // Fallback automático: usa a soma real em circulação dividida pelo BASE_MONEY_SUPPLY (10000)
     currentInflation = {
       factor: Math.max(1.0, totalCirculante / BASE_MONEY_SUPPLY),
       totalSupply: totalCirculante,
@@ -1064,8 +1045,8 @@
   }
 
   async function renderLoja() {
-    let section = 'tesouro'; // 'tesouro' | 'mercado'
-    let sub = 'propriedades'; // tesouro: 'propriedades' | nome da categoria dinâmica
+    let section = 'tesouro';
+    let sub = 'propriedades';
     let shopItemsCache = [];
     let dynamicCategories = [];
 
@@ -1103,7 +1084,6 @@
         shopItemsCache = [];
       }
 
-      // Agrupa categorias únicas sem duplicar (ignorando maiúsculas/minúsculas)
       const mapCats = new Map();
       shopItemsCache.forEach((it) => {
         const key = it.categoria.toLowerCase();
@@ -1369,7 +1349,7 @@
                   'div',
                   { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
                   h('strong', { class: 'item-title' }, anuncio.title),
-                  h('span', { class: 'item-price' }, formatDracma(anuncio.price))
+                  h('span', { class: 'item-price' }, formatAdPrice(anuncio.price))
                 ),
                 h('span', { class: 'item-sub' }, anuncio.description || ''),
                 h(
@@ -1510,17 +1490,21 @@
     }
   });
 
-  btnMap.addEventListener('click', (event) => {
-    event.preventDefault();
-    navigateWithFade('./mapa.html');
-  });
+  if (btnMap) {
+    btnMap.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateWithFade('./mapa.html');
+    });
+  }
 
-  btnLogout.addEventListener('click', () => {
-    localStorage.removeItem(STORAGE_KEYS.session);
-    localStorage.removeItem(STORAGE_KEYS.token);
-    localStorage.removeItem(STORAGE_KEYS.username);
-    navigateWithFade('./index.html');
-  });
+  if (btnLogout) {
+    btnLogout.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEYS.session);
+      localStorage.removeItem(STORAGE_KEYS.token);
+      localStorage.removeItem(STORAGE_KEYS.username);
+      navigateWithFade('./index.html');
+    });
+  }
 
   async function loadHomeNews() {
     const wrap = document.getElementById('home-news-list');
@@ -1576,7 +1560,7 @@
       updateBalanceUI(info.saldo);
     } catch (err) {
       if (err.status === 401) return;
-      balanceEl.textContent = `Saldo: ${CURRENCY.symbol} erro ao carregar`;
+      if (balanceEl) balanceEl.textContent = `Saldo: ${CURRENCY.symbol} erro ao carregar`;
     }
   }
 

@@ -91,6 +91,25 @@
       background: #14100b; border: 1px solid var(--border);
       border-left: 3px solid var(--gold); font-size: 13px; color: #f0e1c6;
     }
+  
+    body { padding-bottom: 110px !important; }
+    .canvas-wrap.bloqueada canvas { filter: blur(6px) brightness(0.32); }
+    .lock-icon {
+      width: 66px; height: 66px; border-radius: 50%;
+      border: 1px solid var(--gold); background: rgba(20, 15, 10, 0.92);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 8px; box-shadow: 0 0 28px rgba(212, 166, 74, 0.25);
+    }
+    .actions {
+      position: fixed !important; bottom: 0; left: 0; right: 0; z-index: 50;
+      margin: 0 !important; border-radius: 14px 14px 0 0 !important;
+      border-bottom: none !important;
+      background: rgba(18, 13, 9, 0.96) !important;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.75);
+      justify-content: center !important;
+    }
+
   </style>
 </head>
 <body>
@@ -109,6 +128,7 @@
     <div class="canvas-wrap">
       <canvas id="mineCanvas" width="960" height="440"></canvas>
       <div class="overlay-bloqueio" id="overlayBloqueio">
+        <div class="lock-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f0cf85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
         <h3 id="ovTitulo">Mina Bloqueada</h3>
         <p id="ovDesc">Adquira esta propriedade para iniciar expedições.</p>
         <button class="btn-gold" id="btnComprarMina" onclick="comprarMina()" style="display:none;">Adquirir Mina</button>
@@ -230,6 +250,7 @@
 
         if (prop && !prop.e_dono) {
           ov.classList.add("ativo");
+          document.querySelector(".canvas-wrap").classList.add("bloqueada");
           bloquearBotoes(true);
           ativo = false;
           if (prop.disponivel) {
@@ -247,6 +268,7 @@
           return;
         } else {
           ov.classList.remove("ativo");
+          document.querySelector(".canvas-wrap").classList.remove("bloqueada");
           btnComp.style.display = "none";
         }
 

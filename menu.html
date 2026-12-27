@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="./menu.css">
 </head>
 <body>
+  <button type="button" class="btn-fullscreen" id="btnFullscreen" title="Tela cheia" onclick="toggleTelaCheia()">⛶</button>
+
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
 
   <a href="./admin.html" class="admin-chip" id="btn-admin" hidden aria-label="Painel Administrativo">
@@ -52,7 +54,10 @@
     </section>
 
     <footer class="terminal-footer">
+      <div class="grid-fazenda-mina">
       <a href="./public/fazenda.html" class="footer-btn footer-btn--map" id="btn-farm">FAZENDAS</a>
+      <a href="./public/mina.html" class="footer-btn footer-btn--map" id="btn-farm">MINAS</a>
+    </div>
       <a href="./mapa.html" class="footer-btn footer-btn--map" id="btn-map">
         Clareiras (Fazendas &amp; Terras Raras)
       </a>
@@ -133,5 +138,22 @@
 
   <script src="./bg-canvas.js"></script>
   <script src="./menu.js"></script>
+<script>
+    function toggleTelaCheia() {
+      const doc = document, el = doc.documentElement;
+      const isFull = doc.fullscreenElement || doc.webkitFullscreenElement;
+      if (!isFull) {
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (doc.exitFullscreen) doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+      }
+    }
+    document.addEventListener("fullscreenchange", () => {
+      const btn = document.getElementById("btnFullscreen");
+      if (btn) btn.textContent = document.fullscreenElement ? "✕" : "⛶";
+    });
+  </script>
 </body>
 </html>

@@ -55,7 +55,7 @@ async function initSchema() {
       amount REAL NOT NULL,
       type TEXT NOT NULL,
       description TEXT DEFAULT '',
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours'))
     )`,
     `CREATE TABLE IF NOT EXISTS properties (
       id TEXT PRIMARY KEY,
@@ -75,7 +75,7 @@ async function initSchema() {
       category TEXT NOT NULL DEFAULT 'Geral',
       description TEXT DEFAULT '',
       quantity INTEGER NOT NULL DEFAULT 1,
-      acquired_at TEXT NOT NULL DEFAULT (datetime('now'))
+      acquired_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours'))
     )`,
     `CREATE TABLE IF NOT EXISTS ads (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,11 +89,11 @@ async function initSchema() {
       inventory_id INTEGER DEFAULT NULL,
       item_quantity INTEGER NOT NULL DEFAULT 1,
       status TEXT NOT NULL DEFAULT 'active',
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours'))
     )`,
     `CREATE TABLE IF NOT EXISTS economy_cycles (
       cycle_key TEXT PRIMARY KEY,
-      ran_at TEXT NOT NULL DEFAULT (datetime('now')),
+      ran_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours')),
       farm_payouts INTEGER NOT NULL DEFAULT 0,
       house_charges INTEGER NOT NULL DEFAULT 0,
       total_distributed REAL NOT NULL DEFAULT 0,
@@ -110,7 +110,7 @@ async function initSchema() {
       content TEXT NOT NULL,
       image_url TEXT DEFAULT '',
       author TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours'))
     )`,
     `CREATE TABLE IF NOT EXISTS shop_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,7 +119,7 @@ async function initSchema() {
       price REAL NOT NULL,
       category TEXT NOT NULL DEFAULT 'geral',
       stock INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (datetime('now', '-3 hours'))
     )`,
   ], 'write');
 

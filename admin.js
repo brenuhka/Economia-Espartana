@@ -55,6 +55,7 @@
   const shopPriceInput = document.getElementById('shop-price');
   const shopStockInput = document.getElementById('shop-stock');
   const shopDescInput = document.getElementById('shop-description');
+  const shopImageUrlInput = document.getElementById('shop-image-url');
   const shopInflationNote = document.getElementById('shop-inflation-note');
   const shopList = document.getElementById('shop-list');
 
@@ -445,6 +446,7 @@
           price: Number(shopPriceInput.value),
           stock: Number(shopStockInput.value) || 0,
           description: shopDescInput.value.trim(),
+          image_url: shopImageUrlInput ? shopImageUrlInput.value.trim() : '',
         }),
       });
       shopForm.reset();

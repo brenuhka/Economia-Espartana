@@ -298,7 +298,7 @@ app.get('/api/shop', async (_req, res) => {
   try {
     const inflationRate = await getSettingNumber('inflation_rate', 0);
     const rows = await queryAll(
-      'SELECT id, name, description, price, category, stock, created_at FROM shop_items ORDER BY id DESC'
+      'SELECT id, name, description, price, category, stock, image_url, created_at FROM shop_items ORDER BY id DESC'
     );
 
     const factor = 1 + inflationRate / 100;
@@ -353,7 +353,7 @@ app.get('/api/inventory', authMiddleware, async (req, res) => {
         [req.user.username]
       ),
       queryAll(
-        `SELECT id, shop_item_id, item_name, category, description, quantity, acquired_at
+        `SELECT id, shop_item_id, item_name, category, description, image_url, quantity, acquired_at
          FROM inventory
          WHERE LOWER(owner) = LOWER(?) AND quantity > 0
          ORDER BY id DESC`,
@@ -393,7 +393,7 @@ app.post('/api/shop/:id/buy', authMiddleware, async (req, res) => {
     const tx = await db.transaction('write');
     try {
       const itemRes = await tx.execute({
-        sql: 'SELECT id, name, description, price, category, stock FROM shop_items WHERE id = ?',
+        sql: 'SELECT id, name, description, price, category, stock, image_url FROM shop_items WHERE id = ?',
         args: [shopItemId],
       });
       const item = itemRes.rows[0];
@@ -450,9 +450,9 @@ app.post('/api/shop/:id/buy', authMiddleware, async (req, res) => {
         });
       } else {
         await tx.execute({
-          sql: `INSERT INTO inventory (owner, shop_item_id, item_name, category, description, quantity)
-                VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [buyer.username, item.id, item.name, item.category || 'Geral', item.description || '', quantity],
+          sql: `INSERT INTO inventory (owner, shop_item_id, item_name, category, description, image_url, quantity)
+                VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          args: [buyer.username, item.id, item.name, item.category || 'Geral', item.description || '', item.image_url || '', quantity],
         });
       }
 
@@ -1445,16 +1445,17 @@ app.post('/api/admin/shop', authMiddleware, adminMiddleware, async (req, res) =>
     const category = String(req.body?.category || 'Geral').trim().slice(0, 60) || 'Geral';
     const rawStock = Number(req.body?.stock);
     const stock = Number.isInteger(rawStock) && rawStock >= 0 ? rawStock : 0;
+    const imageUrl = sanitizeImageUrl(req.body?.image_url);
 
     if (name.length < 2 || name.length > 100) return res.status(400).json({ error: 'Nome do item deve ter entre 2 e 100 caracteres.' });
     if (!price) return res.status(400).json({ error: 'Preço deve ser um valor positivo em Dρ.' });
 
     const info = await execute(
-      'INSERT INTO shop_items (name, description, price, category, stock) VALUES (?, ?, ?, ?, ?)',
-      [name, description, price, category, stock]
+      'INSERT INTO shop_items (name, description, price, category, stock, image_url) VALUES (?, ?, ?, ?, ?, ?)',
+      [name, description, price, category, stock, imageUrl]
     );
     const item = await queryOne(
-      'SELECT id, name, description, price, category, stock, created_at FROM shop_items WHERE id = ?',
+      'SELECT id, name, description, price, category, stock, image_url, created_at FROM shop_items WHERE id = ?',
       [Number(info.lastInsertRowid)]
     );
     return res.status(201).json({ ok: true, item });

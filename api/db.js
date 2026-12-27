@@ -131,6 +131,8 @@ async function initSchema() {
     'ALTER TABLE ads ADD COLUMN property_id TEXT DEFAULT NULL',
     'ALTER TABLE ads ADD COLUMN inventory_id INTEGER DEFAULT NULL',
     'ALTER TABLE ads ADD COLUMN item_quantity INTEGER NOT NULL DEFAULT 1',
+    "ALTER TABLE shop_items ADD COLUMN image_url TEXT DEFAULT ''",
+    "ALTER TABLE inventory ADD COLUMN image_url TEXT DEFAULT ''",
   ];
   for (const sql of migrations) {
     try {

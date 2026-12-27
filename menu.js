@@ -376,15 +376,24 @@
       } else {
         const itemList = h('div', { class: 'card-list' });
         items.forEach((it) => {
+          const thumb = it.image_url
+            ? h('img', { src: it.image_url, alt: it.item_name, class: 'shop-item-thumb', loading: 'lazy' })
+            : null;
+
           itemList.appendChild(
             h(
               'div',
-              { class: 'item-card' },
+              { class: `item-card${thumb ? ' item-card--with-thumb' : ''}` },
               h(
                 'div',
-                { class: 'item-meta' },
-                h('strong', { class: 'item-title' }, `${it.quantity}x ${it.item_name}`),
-                h('span', { class: 'item-sub' }, it.description || it.category)
+                { class: 'item-card-main' },
+                thumb,
+                h(
+                  'div',
+                  { class: 'item-meta' },
+                  h('strong', { class: 'item-title' }, `${it.quantity}x ${it.item_name}`),
+                  h('span', { class: 'item-sub' }, it.description || it.category)
+                )
               ),
               h(
                 'div',
@@ -993,16 +1002,25 @@
               outOfStock ? 'Esgotado' : 'Comprar'
             );
 
+            const thumb = item.image_url
+              ? h('img', { src: item.image_url, alt: item.name, class: 'shop-item-thumb', loading: 'lazy' })
+              : null;
+
             contentWrap.appendChild(
               h(
                 'div',
-                { class: 'item-card' },
+                { class: `item-card${thumb ? ' item-card--with-thumb' : ''}` },
                 h(
                   'div',
-                  { class: 'item-meta' },
-                  h('strong', { class: 'item-title' }, item.name),
-                  h('span', { class: 'item-sub' }, item.description || item.category),
-                  h('span', { class: 'item-sub' }, `${item.category} · Estoque: ${item.stock}`)
+                  { class: 'item-card-main' },
+                  thumb,
+                  h(
+                    'div',
+                    { class: 'item-meta' },
+                    h('strong', { class: 'item-title' }, item.name),
+                    h('span', { class: 'item-sub' }, item.description || item.category),
+                    h('span', { class: 'item-sub' }, `${item.category} · Estoque: ${item.stock}`)
+                  )
                 ),
                 h('div', { class: 'item-right' }, h('span', { class: 'item-price' }, formatDracma(item.adjusted_price)), btn)
               )

@@ -332,6 +332,7 @@
 
     <div class="actions">
       <select id="selectFazenda" onchange="carregarEstado()">
+        <option value="" selected disabled>Toque para selecionar a fazenda</option>
         <option value="1">1 — Café</option>
         <option value="2">2 — Trigo</option>
         <option value="3">3 — Algodão</option>
@@ -782,6 +783,22 @@
     document.addEventListener("input", (e) => {
       if (e.target && e.target.id === "qtdSementes") atualizarOrcamentoLoja();
     });
+
+    // Garante estado inicial profissional antes de selecionar uma fazenda
+    (function() {
+      const sel = document.getElementById("selectFazenda");
+      const statusEl = document.getElementById("status") || document.querySelector(".status");
+      if (sel && !sel.value && statusEl) {
+        statusEl.textContent = "Selecione uma propriedade na lista para atualizar e gerenciar.";
+      }
+      if (sel) {
+        sel.addEventListener("change", () => {
+          if (!sel.value && statusEl) {
+            statusEl.textContent = "Selecione uma propriedade na lista para atualizar e gerenciar.";
+          }
+        });
+      }
+    })();
   </script>
 </body>
 </html>

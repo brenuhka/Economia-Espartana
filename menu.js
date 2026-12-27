@@ -70,6 +70,7 @@
   const modalClose = document.getElementById('modal-close');
 
   let currentUsername = '';
+  let currentRole = 'cidadao';
   let currentModalAction = null;
 
   /**
@@ -190,14 +191,14 @@
       currentUsername = user.username;
       localStorage.setItem(STORAGE_KEYS.username, user.username);
       updateUserUI(user.username);
-      currentRole = user.role || 'cidadao';
     }
+    currentRole = user.role || 'cidadao';
     if (btnAdmin) {
       btnAdmin.hidden = user.role !== 'admin';
     }
     return {
       saldo: Number(user.balance) || 0,
-      role: user.role || 'cidadao',
+      role: currentRole,
       moeda: data.moeda || CURRENCY.name,
       simbolo: data.simbolo || CURRENCY.symbol,
     };
@@ -674,7 +675,7 @@
     );
   }
 
-function renderAnunciar() {
+  function renderAnunciar() {
     const inputTitulo = h('input', {
       type: 'text',
       maxlength: '60',
@@ -986,7 +987,6 @@ function renderAnunciar() {
     }
   }
 
-
   // Catálogo base da Loja do Tesouro (valores base multiplicados pelo fator de inflação)
   const BASE_MONEY_SUPPLY = 10000;
   let currentInflation = {
@@ -1054,7 +1054,7 @@ function renderAnunciar() {
       }
     } catch {}
 
-// Fallback automático: usa a soma real em circulação dividida pelo BASE_MONEY_SUPPLY (10000)
+    // Fallback automático: usa a soma real em circulação dividida pelo BASE_MONEY_SUPPLY (10000)
     currentInflation = {
       factor: Math.max(1.0, totalCirculante / BASE_MONEY_SUPPLY),
       totalSupply: totalCirculante,
@@ -1318,7 +1318,7 @@ function renderAnunciar() {
         return;
       }
 
-     if (section === 'mercado' && sub === 'venda') {
+      if (section === 'mercado' && sub === 'venda') {
         contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando anúncios dos players...'));
         try {
           const data = await apiFetch('/api/ads');
@@ -1330,7 +1330,7 @@ function renderAnunciar() {
             return;
           }
 
-        anuncios.forEach((anuncio) => {
+          anuncios.forEach((anuncio) => {
             const isOwner =
               String(anuncio.author || '').toLowerCase() === String(currentUsername || '').toLowerCase();
             const canDelete = isOwner || currentRole === 'admin';
@@ -1381,7 +1381,6 @@ function renderAnunciar() {
               )
             );
           });
-
         } catch (err) {
           if (err.status === 401) return;
           contentWrap.replaceChildren(

@@ -349,7 +349,7 @@
       <button class="acao-fazenda" onclick="aplicarAcao('colher')">Colher Safra</button>
     </div>
 
-    <div class="log" id="log">Pronto para gerenciar sua fazenda.</div>
+    <div class="log" id="log">Selecione uma propriedade na lista para atualizar e gerenciar.</div>
   </div>
 
   <div class="modal" id="modalLoja">
@@ -647,7 +647,14 @@
     }
 
     async function carregarEstado() {
-      const fazendaId = Number(document.getElementById('selectFazenda').value);
+      const val = document.getElementById('selectFazenda').value;
+      if (!val) {
+        aplicarEstadoBloqueio(true);
+        const logEl = document.getElementById('log');
+        if (logEl) logEl.textContent = "Selecione uma propriedade na lista para atualizar e gerenciar.";
+        return;
+      }
+      const fazendaId = Number(val);
       const res = await fetch(`${API_BASE}/api/fazenda/estado?fazenda_id=${fazendaId}`, { headers: getHeaders() });
       const data = await res.json();
       estadoAtual = data;

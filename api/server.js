@@ -771,6 +771,7 @@ app.post('/api/ads/:id/buy', authMiddleware, handleBuyMural);
 
 // Recompra real pelo Tesouro
 app.post('/api/treasury/buyback', authMiddleware, async (req, res) => {
+  return res.status(403).json({ error: 'Recompra pelo Tesouro desativada.' });
   try {
     const itemId = String(req.body?.itemId || '').trim();
     const quantity = Math.max(1, Math.min(100, Math.floor(Number(req.body?.quantity) || 1)));

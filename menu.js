@@ -852,7 +852,6 @@
         ]
       : [
           { key: 'venda', label: 'À Venda (Players)' },
-          { key: 'vender', label: 'Vender ao Tesouro' },
         ]);
 
     const renderInflationBanner = () => {

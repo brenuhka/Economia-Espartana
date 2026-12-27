@@ -1086,3 +1086,41 @@ body.is-exiting .fade-layer {
   min-width: 0;
   flex: 1;
 }
+
+/* Ajuste do rodapé com 3 botões (Fazendas, Clareiras e Sair) */
+@media (min-width: 641px) {
+  .terminal-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  #btn-farm,
+  #btn-map {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+  #btn-logout {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+/* Ajuste do rodapé com 3 botões (Fazendas, Clareiras e Sair) */
+@media (min-width: 641px) {
+  .terminal-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  #btn-farm,
+  #btn-map {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+  #btn-logout {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}

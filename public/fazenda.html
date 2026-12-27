@@ -163,22 +163,26 @@
     @media (max-width: 640px) {
       body { padding-bottom: 98px; }
       .topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: nowrap;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        flex-wrap: nowrap !important;
+        padding: 10px 14px !important;
       }
-      .topbar .label { display: none; }
+      .topbar .label { display: none !important; }
       .saldo-badge {
-        margin-right: 0;
-        font-size: 12px;
-        white-space: nowrap;
+        margin: 0 !important;
+        font-size: 13px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0;
       }
       .topbar button, .topbar a {
-        padding: 8px 12px;
-        font-size: 11px;
-        white-space: nowrap;
+        margin: 0 0 0 auto !important;
+        padding: 8px 12px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0;
       }
       .actions {
         position: fixed;

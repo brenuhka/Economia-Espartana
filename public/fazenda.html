@@ -119,6 +119,23 @@
     .modal-box h3 { font-family: 'Cinzel', serif; letter-spacing: 2px; text-transform: uppercase; margin-top: 0; color: var(--gold-light); }
     .shop-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-soft); font-size: 13px; }
     .shop-row span:last-child { color: var(--gold-light); }
+
+    @media (max-width: 640px) {
+      body { padding: 14px 12px 28px; }
+      .header h1 { font-size: 22px; letter-spacing: 2px; }
+      .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+      .topbar .label { font-size: 11px; }
+      .saldo-badge { margin-right: 0; font-size: 12px; }
+      .hud {
+        position: static;
+        min-width: 0;
+        border-radius: 0 0 6px 6px;
+        border: none;
+        border-top: 1px solid var(--border);
+      }
+      .actions { flex-direction: column; }
+      .actions select, .actions button { width: 100%; }
+    }
   </style>
 </head>
 <body>

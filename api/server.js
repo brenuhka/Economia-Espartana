@@ -268,17 +268,31 @@ app.get('/api/news/:id', async (req, res) => {
   }
 });
 
-app.get('/api/ads', async (_req, res) => {
+// Rota /api/mural (evita bloqueio do Brave Shields / AdBlock em URLs com "/ads/")
+async function handleListMural(_req, res) {
   try {
     const rows = await queryAll(
-      "SELECT id, title, category, price, description, author, status, created_at FROM ads WHERE status = 'active' ORDER BY id DESC LIMIT 50"
+      `SELECT
+         a.id, a.title, a.category, a.price, a.description, a.details, a.author,
+         a.property_id, a.inventory_id, a.item_quantity, a.status, a.created_at,
+         p.name AS property_name, p.category AS property_category, p.location AS property_location,
+         i.item_name AS inventory_item_name, i.category AS inventory_item_category
+       FROM ads a
+       LEFT JOIN properties p ON p.id = a.property_id
+       LEFT JOIN inventory i ON i.id = a.inventory_id
+       WHERE a.status = 'active'
+       ORDER BY a.id DESC
+       LIMIT 50`
     );
-    return res.json({ ads: rows || [] });
+    return res.json({ mural: rows || [], ads: rows || [] });
   } catch (err) {
-    console.error('[GET /api/ads]', err);
+    console.error('[GET /api/mural]', err);
     return res.status(500).json({ error: 'Erro ao carregar anúncios.' });
   }
-});
+}
+
+app.get('/api/mural', handleListMural);
+app.get('/api/ads', handleListMural);
 
 app.get('/api/shop', async (_req, res) => {
   try {
@@ -327,46 +341,238 @@ app.get('/api/me', authMiddleware, (req, res) => {
   return res.json({ user: req.user, ...CURRENCY_META });
 });
 
-app.post('/api/ads', authMiddleware, async (req, res) => {
+// Inventário completo do usuário: saldo + propriedades + itens comprados
+app.get('/api/inventory', authMiddleware, async (req, res) => {
+  try {
+    const [properties, items] = await Promise.all([
+      queryAll(
+        `SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount
+         FROM properties
+         WHERE LOWER(owner) = LOWER(?)
+         ORDER BY category ASC, id ASC`,
+        [req.user.username]
+      ),
+      queryAll(
+        `SELECT id, shop_item_id, item_name, category, description, quantity, acquired_at
+         FROM inventory
+         WHERE LOWER(owner) = LOWER(?) AND quantity > 0
+         ORDER BY id DESC`,
+        [req.user.username]
+      ),
+    ]);
+
+    return res.json({
+      balance: req.user.balance,
+      username: req.user.username,
+      properties: properties || [],
+      items: (items || []).map((it) => ({
+        ...it,
+        id: Number(it.id),
+        quantity: Number(it.quantity),
+      })),
+      ...CURRENCY_META,
+    });
+  } catch (err) {
+    console.error('[GET /api/inventory]', err);
+    return res.status(500).json({ error: 'Erro ao carregar inventário.' });
+  }
+});
+
+// Compra real de item da Loja do Império (vai direto para o inventário)
+app.post('/api/shop/:id/buy', authMiddleware, async (req, res) => {
+  try {
+    const shopItemId = Number(req.params.id);
+    const quantity = Math.max(1, Math.min(50, Math.floor(Number(req.body?.quantity) || 1)));
+    if (!Number.isInteger(shopItemId) || shopItemId <= 0) {
+      return res.status(400).json({ error: 'ID de item inválido.' });
+    }
+
+    const inflationRate = await getSettingNumber('inflation_rate', 0);
+    const factor = Math.max(0.5, 1 + inflationRate / 100);
+
+    const tx = await db.transaction('write');
+    try {
+      const itemRes = await tx.execute({
+        sql: 'SELECT id, name, description, price, category, stock FROM shop_items WHERE id = ?',
+        args: [shopItemId],
+      });
+      const item = itemRes.rows[0];
+      if (!item) throw httpError(404, 'Item não encontrado na loja.');
+      if (Number(item.stock) < quantity) {
+        throw httpError(409, `Estoque insuficiente (disponível: ${item.stock}).`);
+      }
+
+      const unitPrice = Math.max(0.01, Math.round(Number(item.price) * factor * 100) / 100);
+      const totalPrice = Math.round(unitPrice * quantity * 100) / 100;
+
+      const buyerRes = await tx.execute({
+        sql: 'SELECT id, username, balance FROM users WHERE id = ?',
+        args: [req.user.id],
+      });
+      const buyer = buyerRes.rows[0];
+      if (!buyer || Number(buyer.balance) < totalPrice) {
+        throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
+      }
+
+      const treasuryRes = await tx.execute({
+        sql: 'SELECT id, username FROM users WHERE username = ?',
+        args: [TREASURY_USERNAME],
+      });
+      const treasury = treasuryRes.rows[0];
+      if (!treasury) throw httpError(500, 'Conta do Tesouro não encontrada.');
+
+      const debit = await tx.execute({
+        sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
+        args: [totalPrice, buyer.id, totalPrice],
+      });
+      if (debit.rowsAffected !== 1) throw httpError(400, 'Saldo insuficiente.');
+
+      const stockUpd = await tx.execute({
+        sql: 'UPDATE shop_items SET stock = stock - ? WHERE id = ? AND stock >= ?',
+        args: [quantity, item.id, quantity],
+      });
+      if (stockUpd.rowsAffected !== 1) throw httpError(409, 'Estoque esgotado.');
+
+      await tx.execute({
+        sql: 'UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?',
+        args: [totalPrice, treasury.id],
+      });
+
+      // Agrupa no inventário se já possuir o mesmo item da loja
+      const existingInv = await tx.execute({
+        sql: 'SELECT id FROM inventory WHERE LOWER(owner) = LOWER(?) AND shop_item_id = ? LIMIT 1',
+        args: [buyer.username, item.id],
+      });
+      if (existingInv.rows[0]) {
+        await tx.execute({
+          sql: 'UPDATE inventory SET quantity = quantity + ? WHERE id = ?',
+          args: [quantity, existingInv.rows[0].id],
+        });
+      } else {
+        await tx.execute({
+          sql: `INSERT INTO inventory (owner, shop_item_id, item_name, category, description, quantity)
+                VALUES (?, ?, ?, ?, ?, ?)`,
+          args: [buyer.username, item.id, item.name, item.category || 'Geral', item.description || '', quantity],
+        });
+      }
+
+      const txInfo = await tx.execute({
+        sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
+        args: [buyer.username, treasury.username, totalPrice, 'shop_buy', `Compra na Loja: ${quantity}x ${item.name}`],
+      });
+
+      const updatedBuyer = await tx.execute({
+        sql: 'SELECT balance FROM users WHERE id = ?',
+        args: [buyer.id],
+      });
+
+      await tx.commit();
+      return res.status(200).json({
+        ok: true,
+        item: item.name,
+        quantity,
+        total_price: totalPrice,
+        balance: Number(updatedBuyer.rows[0].balance),
+        transaction_id: Number(txInfo.lastInsertRowid),
+        ...CURRENCY_META,
+      });
+    } catch (err) {
+      await tx.rollback();
+      throw err;
+    }
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error('[POST /api/shop/:id/buy]', err);
+    return res.status(500).json({ error: 'Erro na compra do item.' });
+  }
+});
+
+// Publicação no Mural da Ágora com vínculo opcional/real de propriedade ou item do inventário
+async function handleCreateMural(req, res) {
   try {
     const title = String(req.body?.title || '').trim();
     const category = String(req.body?.category || 'Serviços / Outros').trim();
     const description = String(req.body?.description || '').trim();
+    const details = String(req.body?.details || '').trim().slice(0, 2000);
     const rawPrice = req.body?.price;
     const price = rawPrice === null || rawPrice === '' || rawPrice === undefined ? null : Number(rawPrice);
     const author = req.user.username;
 
+    const propertyId = req.body?.property_id ? String(req.body.property_id).trim() : null;
+    const inventoryId = req.body?.inventory_id ? Number(req.body.inventory_id) : null;
+    const itemQuantity = Math.max(1, Math.floor(Number(req.body?.item_quantity) || 1));
+
     if (!title || !description) {
-      return res.status(400).json({ error: 'Título e descrição são obrigatórios.' });
+      return res.status(400).json({ error: 'Título e resumo são obrigatórios.' });
     }
     if (price !== null && (!Number.isFinite(price) || price < 0)) {
       return res.status(400).json({ error: 'Preço inválido.' });
     }
+    if (propertyId && inventoryId) {
+      return res.status(400).json({ error: 'Vincule apenas uma propriedade OU um item por anúncio.' });
+    }
+
+    if (propertyId) {
+      const prop = await queryOne('SELECT id, owner FROM properties WHERE id = ?', [propertyId]);
+      if (!prop) return res.status(404).json({ error: 'Propriedade selecionada não encontrada.' });
+      if (String(prop.owner).toLowerCase() !== author.toLowerCase()) {
+        return res.status(403).json({ error: 'Você só pode anunciar propriedades que pertencem a você.' });
+      }
+    }
+
+    if (inventoryId) {
+      const inv = await queryOne('SELECT id, owner, quantity FROM inventory WHERE id = ?', [inventoryId]);
+      if (!inv) return res.status(404).json({ error: 'Item do inventário não encontrado.' });
+      if (String(inv.owner).toLowerCase() !== author.toLowerCase()) {
+        return res.status(403).json({ error: 'Você só pode anunciar itens do seu próprio inventário.' });
+      }
+      if (Number(inv.quantity) < itemQuantity) {
+        return res.status(400).json({ error: `Quantidade indisponível no inventário (atual: ${inv.quantity}).` });
+      }
+    }
 
     const insert = await execute(
-      "INSERT INTO ads (title, category, price, description, author, status) VALUES (?, ?, ?, ?, ?, 'active')",
-      [title.slice(0, 60), category.slice(0, 60), price, description.slice(0, 200), author]
+      `INSERT INTO ads (title, category, price, description, details, author, property_id, inventory_id, item_quantity, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+      [
+        title.slice(0, 80),
+        category.slice(0, 60),
+        price,
+        description.slice(0, 260),
+        details,
+        author,
+        propertyId,
+        inventoryId,
+        itemQuantity,
+      ]
     );
 
     return res.status(201).json({
       ok: true,
       ad: {
         id: Number(insert.lastInsertRowid),
-        title: title.slice(0, 60),
+        title: title.slice(0, 80),
         category: category.slice(0, 60),
         price,
-        description: description.slice(0, 200),
+        description: description.slice(0, 260),
+        details,
         author,
+        property_id: propertyId,
+        inventory_id: inventoryId,
+        item_quantity: itemQuantity,
         status: 'active',
       },
     });
   } catch (err) {
-    console.error('[POST /api/ads]', err);
+    console.error('[POST /api/mural]', err);
     return res.status(500).json({ error: 'Erro ao publicar anúncio.' });
   }
-});
+}
 
-app.delete('/api/ads/:id', authMiddleware, async (req, res) => {
+app.post('/api/mural', authMiddleware, handleCreateMural);
+app.post('/api/ads', authMiddleware, handleCreateMural);
+
+async function handleDeleteMural(req, res) {
   try {
     const adId = Number(req.params.id);
     if (!Number.isInteger(adId) || adId <= 0) {
@@ -387,13 +593,16 @@ app.delete('/api/ads/:id', authMiddleware, async (req, res) => {
     await execute('DELETE FROM ads WHERE id = ?', [adId]);
     return res.json({ ok: true, id: adId });
   } catch (err) {
-    console.error('[DELETE /api/ads/:id]', err);
+    console.error('[DELETE /api/mural/:id]', err);
     return res.status(500).json({ error: 'Erro ao apagar anúncio.' });
   }
-});
+}
 
-// Compra atômica de anúncio de jogador (escrow/transferência atômica)
-app.post('/api/ads/:id/buy', authMiddleware, async (req, res) => {
+app.delete('/api/mural/:id', authMiddleware, handleDeleteMural);
+app.delete('/api/ads/:id', authMiddleware, handleDeleteMural);
+
+// Compra atômica de anúncio com transferência automática de propriedade ou item
+async function handleBuyMural(req, res) {
   try {
     const adId = Number(req.params.id);
     if (!Number.isInteger(adId) || adId <= 0) {
@@ -403,7 +612,8 @@ app.post('/api/ads/:id/buy', authMiddleware, async (req, res) => {
     const tx = await db.transaction('write');
     try {
       const adRes = await tx.execute({
-        sql: 'SELECT id, title, price, author, status FROM ads WHERE id = ?',
+        sql: `SELECT id, title, price, author, property_id, inventory_id, item_quantity, status
+              FROM ads WHERE id = ?`,
         args: [adId],
       });
       const ad = adRes.rows[0];
@@ -435,6 +645,74 @@ app.post('/api/ads/:id/buy', authMiddleware, async (req, res) => {
       const seller = sellerRes.rows[0];
       if (!seller) throw httpError(404, 'Vendedor não encontrado.');
 
+      let transferNote = '';
+
+      // 1) Se tiver propriedade vinculada, transfere a posse atomicamente
+      if (ad.property_id) {
+        const propRes = await tx.execute({
+          sql: 'SELECT id, name, owner FROM properties WHERE id = ?',
+          args: [ad.property_id],
+        });
+        const prop = propRes.rows[0];
+        if (!prop || String(prop.owner).toLowerCase() !== String(seller.username).toLowerCase()) {
+          throw httpError(409, 'O vendedor não possui mais esta propriedade.');
+        }
+
+        const propUpd = await tx.execute({
+          sql: 'UPDATE properties SET owner = ? WHERE id = ? AND LOWER(owner) = LOWER(?)',
+          args: [buyer.username, prop.id, seller.username],
+        });
+        if (propUpd.rowsAffected !== 1) {
+          throw httpError(409, 'Falha ao transferir propriedade — verifique a disponibilidade.');
+        }
+        transferNote = ` · Propriedade transferida: ${prop.name}`;
+      }
+
+      // 2) Se tiver item do inventário vinculado, move a quantidade do vendedor para o comprador
+      if (ad.inventory_id) {
+        const qty = Math.max(1, Number(ad.item_quantity) || 1);
+        const invRes = await tx.execute({
+          sql: 'SELECT id, owner, shop_item_id, item_name, category, description, quantity FROM inventory WHERE id = ?',
+          args: [ad.inventory_id],
+        });
+        const inv = invRes.rows[0];
+        if (!inv || String(inv.owner).toLowerCase() !== String(seller.username).toLowerCase() || Number(inv.quantity) < qty) {
+          throw httpError(409, 'O vendedor não possui mais a quantidade anunciada deste item.');
+        }
+
+        const dec = await tx.execute({
+          sql: 'UPDATE inventory SET quantity = quantity - ? WHERE id = ? AND quantity >= ?',
+          args: [qty, inv.id, qty],
+        });
+        if (dec.rowsAffected !== 1) {
+          throw httpError(409, 'Estoque do item do vendedor indisponível.');
+        }
+
+        // Remove linha zerada para manter o inventário limpo
+        await tx.execute({
+          sql: 'DELETE FROM inventory WHERE id = ? AND quantity <= 0',
+          args: [inv.id],
+        });
+
+        const buyerExisting = await tx.execute({
+          sql: 'SELECT id FROM inventory WHERE LOWER(owner) = LOWER(?) AND LOWER(item_name) = LOWER(?) LIMIT 1',
+          args: [buyer.username, inv.item_name],
+        });
+        if (buyerExisting.rows[0]) {
+          await tx.execute({
+            sql: 'UPDATE inventory SET quantity = quantity + ? WHERE id = ?',
+            args: [qty, buyerExisting.rows[0].id],
+          });
+        } else {
+          await tx.execute({
+            sql: `INSERT INTO inventory (owner, shop_item_id, item_name, category, description, quantity)
+                  VALUES (?, ?, ?, ?, ?, ?)`,
+            args: [buyer.username, inv.shop_item_id || null, inv.item_name, inv.category || 'Geral', inv.description || '', qty],
+          });
+        }
+        transferNote = ` · Item transferido: ${qty}x ${inv.item_name}`;
+      }
+
       const debit = await tx.execute({
         sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
         args: [price, buyer.id, price],
@@ -458,7 +736,7 @@ app.post('/api/ads/:id/buy', authMiddleware, async (req, res) => {
 
       const txInfo = await tx.execute({
         sql: 'INSERT INTO transactions (sender, receiver, amount, type, description) VALUES (?, ?, ?, ?, ?)',
-        args: [buyer.username, seller.username, price, 'ad_buy', `Compra no Mural: ${ad.title}`],
+        args: [buyer.username, seller.username, price, 'ad_buy', `Compra no Mural: ${ad.title}${transferNote}`],
       });
 
       const updatedBuyer = await tx.execute({
@@ -471,6 +749,8 @@ app.post('/api/ads/:id/buy', authMiddleware, async (req, res) => {
       return res.status(200).json({
         ok: true,
         ad_id: ad.id,
+        transferred: Boolean(ad.property_id || ad.inventory_id),
+        transfer_note: transferNote.replace(/^ · /, ''),
         balance: Number(updatedBuyer.rows[0].balance),
         transaction_id: Number(txInfo.lastInsertRowid),
         ...CURRENCY_META,
@@ -481,10 +761,13 @@ app.post('/api/ads/:id/buy', authMiddleware, async (req, res) => {
     }
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
-    console.error('[POST /api/ads/:id/buy]', err);
+    console.error('[POST /api/mural/:id/buy]', err);
     return res.status(500).json({ error: 'Erro na compra do anúncio.' });
   }
-});
+}
+
+app.post('/api/mural/:id/buy', authMiddleware, handleBuyMural);
+app.post('/api/ads/:id/buy', authMiddleware, handleBuyMural);
 
 // Recompra real pelo Tesouro
 app.post('/api/treasury/buyback', authMiddleware, async (req, res) => {

@@ -63,6 +63,13 @@
 
   <!-- Barra lateral direita com botões em pílula expansíveis -->
   <nav class="side-rail" aria-label="Menu rápido">
+    <button type="button" class="rail-btn" data-action="inventario" aria-label="Inventário">
+      <span class="rail-label">Inventário</span>
+      <span class="rail-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10Z"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 14h8"/></svg>
+      </span>
+    </button>
+
     <button type="button" class="rail-btn" data-action="transferir" aria-label="Transferir">
       <span class="rail-label">Transferir</span>
       <span class="rail-icon" aria-hidden="true">
@@ -113,6 +120,7 @@
           <p class="modal-kicker" id="modal-kicker">Tesouro Espartano</p>
           <h2 id="modal-title">Ação</h2>
         </div>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Fechar janela">&times;</button>
       </header>
 
       <div class="modal-body" id="modal-body"></div>

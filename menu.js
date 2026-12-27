@@ -22,24 +22,8 @@
     '@Tesouro Monetário Espartano',
   ]);
 
-  const ASSET_RANGES = {
-    casa: { label: 'Casas', singular: 'Casa', min: 1, max: 39 },
-    fazenda: { label: 'Fazendas', singular: 'Fazenda', min: 1, max: 9 },
-    lote: { label: 'Lotes Minerais', singular: 'Lote Mineral', min: 1, max: 11 },
-  };
-
   const MOCK_DATA = {
     cidadaos: ['Leonidas', 'Gorgo', 'Brasidas', 'Lisandro', 'Pausanias', 'Aegis'],
-    meusAtivos: [
-      { categoria: 'casa', ativoId: 7, nome: 'Casa #07', referencia: 510 },
-      { categoria: 'fazenda', ativoId: 2, nome: 'Fazenda #02', referencia: 980 },
-      { categoria: 'lote', ativoId: 5, nome: 'Lote Mineral #05', referencia: 1420 },
-    ],
-    investimentos: [
-      { categoria: 'casa', ativoId: 18, nome: 'Fundo Residencial — Casa #18', retorno: '+6,5% / ciclo', minimo: 150, detalhe: 'Reforma e arrendamento de moradias (Casas 1–39).' },
-      { categoria: 'fazenda', ativoId: 6, nome: 'Safra Coletiva — Fazenda #06', retorno: '+9,2% / ciclo', minimo: 250, detalhe: 'Financiamento da colheita de verão (Fazendas 1–9).' },
-      { categoria: 'lote', ativoId: 8, nome: 'Expedição Mineral — Lote #08', retorno: '+13,0% / ciclo', minimo: 400, detalhe: 'Extração compartilhada de terras raras (Lotes 1–11).' },
-    ],
   };
 
   const loggedUserEl = document.getElementById('logged-user');
@@ -88,10 +72,6 @@
   function formatAdPrice(price) {
     if (price === null || price === undefined || price === '') return 'A combinar';
     return formatDracma(price);
-  }
-
-  function padAssetId(id) {
-    return String(id).padStart(2, '0');
   }
 
   function updateUserUI(username) {
@@ -216,10 +196,9 @@
       }
 
       if (tipo === 'comprar') {
-        const propertyId = payload.propertyId || `${payload.categoria}-${padAssetId(payload.ativoId)}`;
         const data = await apiFetch('/api/properties/buy', {
           method: 'POST',
-          body: JSON.stringify({ propertyId }),
+          body: JSON.stringify({ propertyId: payload.propertyId }),
         });
         updateBalanceUI(data.balance);
         const protocolo = data.transaction ? `AS-${data.transaction.id}` : 'OK';
@@ -248,14 +227,191 @@
     setFeedback('', '');
   }
 
-  function buildAssetNumberOptions(categoria) {
-    const range = ASSET_RANGES[categoria];
-    const options = [];
-    for (let i = range.min; i <= range.max; i += 1) {
-      options.push(h('option', { value: String(i) }, `${range.singular} #${padAssetId(i)}`));
+  // ==================== DETALHES DO ANÚNCIO (ESTILO NOTÍCIA) ====================
+
+  function openAdDetail(anuncio, onBack) {
+    modalKicker.textContent = `Mural da Ágora · ${anuncio.category || 'Geral'}`;
+    modalTitle.textContent = anuncio.title;
+    modalBody.replaceChildren();
+    clearFeedback();
+
+    const linkedLabel = anuncio.property_name
+      ? `Propriedade vinculada: ${anuncio.property_name} (${anuncio.property_location || ''})`
+      : anuncio.inventory_item_name
+      ? `Item vinculado: ${anuncio.item_quantity || 1}x ${anuncio.inventory_item_name}`
+      : 'Anúncio livre (sem transferência automática vinculada)';
+
+    const isOwner = String(anuncio.author || '').toLowerCase() === String(currentUsername || '').toLowerCase();
+    const canBuy = !isOwner && anuncio.price !== null && Number(anuncio.price) > 0;
+
+    const actionRow = h('div', { style: 'display:flex; flex-wrap:wrap; gap:0.55rem; justify-content:space-between; align-items:center;' });
+    const backBtn = h(
+      'button',
+      { type: 'button', class: 'action-btn action-btn--sm action-btn--ghost', onClick: onBack },
+      '← Voltar'
+    );
+    actionRow.appendChild(backBtn);
+
+    if (canBuy) {
+      const buyBtn = h(
+        'button',
+        {
+          type: 'button',
+          class: 'action-btn action-btn--sm',
+          onClick: async () => {
+            buyBtn.disabled = true;
+            setFeedback('Liquidando compra e transferindo posse...', 'info');
+            try {
+              const res = await apiFetch(`/api/mural/${anuncio.id}/buy`, { method: 'POST' });
+              updateBalanceUI(res.balance);
+              const note = res.transfer_note ? ` (${res.transfer_note})` : '';
+              setFeedback(`Compra concluída${note}! Saldo: ${formatDracma(res.balance)}.`, 'success');
+              buyBtn.textContent = 'Comprado ✓';
+            } catch (err) {
+              if (err.status !== 401) {
+                setFeedback(err.message || 'Erro ao comprar anúncio.', 'error');
+                buyBtn.disabled = false;
+              }
+            }
+          },
+        },
+        `Comprar por ${formatDracma(anuncio.price)}`
+      );
+      actionRow.appendChild(buyBtn);
     }
-    return options;
+
+    const fullText = (anuncio.details && anuncio.details.trim())
+      ? anuncio.details.trim()
+      : (anuncio.description || 'Sem descrição adicional.');
+
+    modalBody.appendChild(
+      h(
+        'article',
+        { class: 'ad-detail-article' },
+        h(
+          'div',
+          { class: 'ad-detail-meta' },
+          h('span', {}, `Vendedor: @${anuncio.author}`),
+          h('span', {}, `Preço: ${formatAdPrice(anuncio.price)}`),
+          anuncio.created_at ? h('span', {}, `Publicado em: ${anuncio.created_at}`) : null
+        ),
+        h('span', { class: 'tag tag--estavel' }, linkedLabel),
+        h('p', { class: 'modal-note' }, anuncio.description || ''),
+        h('div', { class: 'ad-detail-body' }, fullText),
+        actionRow
+      )
+    );
   }
+
+  // ==================== INVENTÁRIO ====================
+
+  async function renderInventario() {
+    modalBody.appendChild(h('p', { class: 'modal-note' }, 'Carregando seu inventário imperial...'));
+
+    try {
+      const data = await apiFetch('/api/inventory');
+      updateBalanceUI(data.balance);
+
+      const properties = data.properties || [];
+      const items = data.items || [];
+
+      modalBody.replaceChildren();
+
+      // Saldo
+      modalBody.appendChild(
+        h(
+          'div',
+          { class: 'inv-balance-card' },
+          h(
+            'div',
+            { class: 'item-meta' },
+            h('span', { class: 'badge-label' }, 'Saldo disponível'),
+            h('span', { class: 'item-sub' }, `Guerreiro: @${data.username}`)
+          ),
+          h('strong', {}, formatDracma(data.balance))
+        )
+      );
+
+      // Propriedades
+      modalBody.appendChild(h('h3', { class: 'inv-section-title' }, `Propriedades (${properties.length})`));
+      if (properties.length === 0) {
+        modalBody.appendChild(h('p', { class: 'modal-note' }, 'Você ainda não possui propriedades.'));
+      } else {
+        const propList = h('div', { class: 'card-list' });
+        properties.forEach((prop) => {
+          propList.appendChild(
+            h(
+              'div',
+              { class: 'item-card' },
+              h(
+                'div',
+                { class: 'item-meta' },
+                h('strong', { class: 'item-title' }, prop.name),
+                h('span', { class: 'item-sub' }, `${prop.location} · ${prop.yield_or_detail || prop.category}`)
+              ),
+              h(
+                'div',
+                { class: 'item-right' },
+                h('span', { class: 'tag tag--alta' }, prop.category.toUpperCase()),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'action-btn action-btn--sm action-btn--ghost',
+                    onClick: () => openActionModal('anunciar', { presetType: 'property', presetId: prop.id }),
+                  },
+                  'Vender'
+                )
+              )
+            )
+          );
+        });
+        modalBody.appendChild(propList);
+      }
+
+      // Itens da loja
+      modalBody.appendChild(h('h3', { class: 'inv-section-title' }, `Itens Comprados (${items.length})`));
+      if (items.length === 0) {
+        modalBody.appendChild(h('p', { class: 'modal-note' }, 'Nenhum item no seu inventário ainda. Visite a Loja do Império.'));
+      } else {
+        const itemList = h('div', { class: 'card-list' });
+        items.forEach((it) => {
+          itemList.appendChild(
+            h(
+              'div',
+              { class: 'item-card' },
+              h(
+                'div',
+                { class: 'item-meta' },
+                h('strong', { class: 'item-title' }, `${it.quantity}x ${it.item_name}`),
+                h('span', { class: 'item-sub' }, it.description || it.category)
+              ),
+              h(
+                'div',
+                { class: 'item-right' },
+                h('span', { class: 'tag tag--estavel' }, it.category),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'action-btn action-btn--sm action-btn--ghost',
+                    onClick: () => openActionModal('anunciar', { presetType: 'item', presetId: String(it.id) }),
+                  },
+                  'Vender'
+                )
+              )
+            )
+          );
+        });
+        modalBody.appendChild(itemList);
+      }
+    } catch (err) {
+      if (err.status === 401) return;
+      modalBody.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar inventário.'));
+    }
+  }
+
+  // ==================== TRANSFERIR ====================
 
   function renderTransferir() {
     const inputDestino = h('input', { type: 'text', list: 'cidadaos-list', placeholder: 'Ex: Leonidas', required: true });
@@ -318,250 +474,64 @@
     modalBody.appendChild(form);
   }
 
-  function renderInvestir() {
-    let filtro = 'todos';
-    const listWrap = h('div', { class: 'card-list' });
-    const tabsWrap = h('div', { class: 'tab-row' });
+  // ==================== ANUNCIAR / VENDER DO INVENTÁRIO ====================
 
-    const filtros = [
-      { key: 'todos', label: 'Todos' },
-      { key: 'casa', label: 'Casas (1–39)' },
-      { key: 'fazenda', label: 'Fazendas (1–9)' },
-      { key: 'lote', label: 'Lotes Minerais (1–11)' },
-    ];
-
-    const renderList = () => {
-      listWrap.replaceChildren();
-      MOCK_DATA.investimentos
-        .filter((item) => filtro === 'todos' || item.categoria === filtro)
-        .forEach((item) => {
-          listWrap.appendChild(
-            h(
-              'div',
-              { class: 'item-card' },
-              h(
-                'div',
-                { class: 'item-meta' },
-                h('strong', { class: 'item-title' }, item.nome),
-                h('span', { class: 'item-sub' }, item.detalhe),
-                h('span', { class: 'tag tag--alta' }, `Retorno est.: ${item.retorno}`)
-              ),
-              h('div', { class: 'item-right' }, h('span', { class: 'item-sub' }, `Mín: ${formatDracma(item.minimo)}`))
-            )
-          );
-        });
-    };
-
-    filtros.forEach((f) => {
-      const tab = h(
-        'button',
-        {
-          type: 'button',
-          class: `tab-btn${f.key === filtro ? ' is-active' : ''}`,
-          onClick: () => {
-            filtro = f.key;
-            tabsWrap.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('is-active'));
-            tab.classList.add('is-active');
-            renderList();
-          },
-        },
-        f.label
-      );
-      tabsWrap.appendChild(tab);
-    });
-
-    modalBody.append(
-      h('p', { class: 'modal-note' }, 'Fazendas (1–9) pagam rendimento semanal automático; Casas (1–39) cobram aluguel/manutenção semanal.'),
-      tabsWrap,
-      listWrap
-    );
-    renderList();
-  }
-
-  async function renderComprar() {
-    let filtro = 'todos';
-    let properties = [];
-    const listWrap = h('div', { class: 'card-list' });
-    const tabsWrap = h('div', { class: 'tab-row' });
-
-    const filtros = [
-      { key: 'todos', label: 'Todos' },
-      { key: 'casa', label: 'Casas (1–39)' },
-      { key: 'fazenda', label: 'Fazendas (1–9)' },
-      { key: 'lote', label: 'Lotes Minerais (1–11)' },
-    ];
-
-    const renderList = () => {
-      listWrap.replaceChildren();
-      const items = properties.filter((item) => filtro === 'todos' || item.category === filtro);
-      if (items.length === 0) {
-        listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhuma propriedade encontrada.'));
-        return;
-      }
-
-      items.forEach((item) => {
-        const disponivel = AVAILABLE_OWNERS.has(item.owner);
-        const btn = h(
-          'button',
-          {
-            type: 'button',
-            class: 'action-btn action-btn--sm',
-            disabled: !disponivel,
-            onClick: async () => {
-              btn.disabled = true;
-              setFeedback('Enviando ordem de compra...', 'info');
-              try {
-                const res = await enviarTransacao('comprar', { propertyId: item.id });
-                setFeedback(res.message, res.ok ? 'success' : 'error');
-                if (res.ok) {
-                  item.owner = currentUsername || 'Você';
-                  renderList();
-                } else {
-                  btn.disabled = false;
-                }
-              } catch {}
-            },
-          },
-          disponivel ? 'Solicitar compra' : 'Indisponível'
-        );
-
-        listWrap.appendChild(
-          h(
-            'div',
-            { class: 'item-card' },
-            h(
-              'div',
-              { class: 'item-meta' },
-              h('strong', { class: 'item-title' }, item.name),
-              h('span', { class: 'item-sub' }, `${item.location} · ${item.yield_or_detail || ''}`),
-              h('span', { class: 'item-sub' }, `Proprietário: ${item.owner}`)
-            ),
-            h('div', { class: 'item-right' }, h('span', { class: 'item-price' }, formatDracma(item.price_or_rent)), btn)
-          )
-        );
-      });
-    };
-
-    filtros.forEach((f) => {
-      const tab = h(
-        'button',
-        {
-          type: 'button',
-          class: `tab-btn${f.key === filtro ? ' is-active' : ''}`,
-          onClick: () => {
-            filtro = f.key;
-            tabsWrap.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('is-active'));
-            tab.classList.add('is-active');
-            renderList();
-          },
-        },
-        f.label
-      );
-      tabsWrap.appendChild(tab);
-    });
-
-    listWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando propriedades do Tesouro...'));
-    modalBody.append(
-      h('p', { class: 'modal-note' }, 'Propriedades oficiais: Casas (1–39), Fazendas (1–9) e Lotes Minerais (1–11).'),
-      tabsWrap,
-      listWrap
-    );
-
-    try {
-      const data = await apiFetch('/api/properties');
-      properties = data.properties || [];
-      renderList();
-    } catch (err) {
-      if (err.status === 401) return;
-      listWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar propriedades da API.'));
-      setFeedback('Não foi possível carregar o catálogo da API.', 'error');
-    }
-  }
-
-  function renderVender() {
-    const inputTitulo = h('input', { type: 'text', maxlength: '60', placeholder: 'Ex: Vendo cota da Fazenda #02', required: true });
+  async function renderAnunciar(preset = {}) {
+    const inputTitulo = h('input', { type: 'text', maxlength: '80', placeholder: 'Ex: Vendo Casa #07 em Termópilas', required: true });
     const selectCat = h(
       'select',
       {},
       h('option', { value: 'Casas (1–39)' }, 'Casas (1–39)'),
       h('option', { value: 'Fazendas (1–9)' }, 'Fazendas (1–9)'),
       h('option', { value: 'Lotes Minerais (1–11)' }, 'Lotes Minerais (1–11)'),
+      h('option', { value: 'Itens / Equipamentos' }, 'Itens / Equipamentos'),
       h('option', { value: 'Serviços / Outros' }, 'Serviços / Outros')
     );
+    const selectAsset = h('select', {}, h('option', { value: '' }, 'Nenhum (anúncio livre)'));
+    const inputQty = h('input', { type: 'number', min: '1', step: '1', value: '1' });
+    const qtyField = h('label', { class: 'field', style: 'display:none;' }, h('span', {}, 'Quantidade do item'), inputQty);
     const inputPreco = h('input', { type: 'number', min: '1', step: '1', placeholder: 'Preço em Dρ (ou vazio)' });
-    const inputDesc = h('textarea', { maxlength: '200', placeholder: 'Condições para venda a jogadores.', required: true });
-    const submitBtn = h('button', { type: 'submit', class: 'action-btn' }, 'Publicar venda para jogadores');
-
-    const form = h(
-      'form',
-      {
-        class: 'modal-form',
-        onSubmit: async (event) => {
-          event.preventDefault();
-          const title = inputTitulo.value.trim();
-          const description = inputDesc.value.trim();
-          if (!title || !description) {
-            setFeedback('Preencha título e descrição.', 'error');
-            return;
-          }
-          submitBtn.disabled = true;
-          setFeedback('Publicando oferta no Mural...', 'info');
-          try {
-            await apiFetch('/api/ads', {
-              method: 'POST',
-              body: JSON.stringify({
-                title,
-                category: selectCat.value,
-                price: inputPreco.value === '' ? null : Number(inputPreco.value),
-                description,
-              }),
-            });
-            setFeedback('Oferta publicada em Mercado (Players) -> À Venda!', 'success');
-            form.reset();
-          } catch (err) {
-            if (err.status !== 401) setFeedback(err.message || 'Erro ao publicar oferta.', 'error');
-          } finally {
-            submitBtn.disabled = false;
-          }
-        },
-      },
-      h('label', { class: 'field' }, h('span', {}, 'Título'), inputTitulo),
-      h(
-        'div',
-        { class: 'form-grid' },
-        h('label', { class: 'field' }, h('span', {}, 'Categoria'), selectCat),
-        h('label', { class: 'field' }, h('span', {}, 'Preço (Dρ)'), inputPreco)
-      ),
-      h('label', { class: 'field' }, h('span', {}, 'Descrição'), inputDesc),
-      submitBtn
-    );
-
-    modalBody.append(h('p', { class: 'modal-note' }, 'Publique uma venda direta para outros jogadores no Mural da Ágora.'), form);
-  }
-
-  function renderAnunciar() {
-    const inputTitulo = h('input', { type: 'text', maxlength: '60', placeholder: 'Ex: Vendo cota da Fazenda #02', required: true });
-    const selectCat = h(
-      'select',
-      {},
-      h('option', { value: 'Casas (1–39)' }, 'Casas (1–39)'),
-      h('option', { value: 'Fazendas (1–9)' }, 'Fazendas (1–9)'),
-      h('option', { value: 'Lotes Minerais (1–11)' }, 'Lotes Minerais (1–11)'),
-      h('option', { value: 'Serviços / Outros' }, 'Serviços / Outros')
-    );
-    const inputPreco = h('input', { type: 'number', min: '0', step: '1', placeholder: 'Opcional (Dρ)' });
-    const inputDesc = h('textarea', { maxlength: '200', placeholder: 'Descreva condições, troca ou detalhes da oferta.', required: true });
+    const inputDesc = h('textarea', { maxlength: '260', placeholder: 'Resumo curto exibido no card do Mural.', required: true });
+    const inputDetails = h('textarea', { maxlength: '2000', placeholder: 'Detalhes completos (como uma notícia): localização, histórico, vantagens, condições...' });
     const submitBtn = h('button', { type: 'submit', class: 'action-btn' }, 'Publicar anúncio');
     const listWrap = h('div', { class: 'card-list' });
+
+    selectAsset.addEventListener('change', () => {
+      qtyField.style.display = selectAsset.value.startsWith('item:') ? 'flex' : 'none';
+    });
+
+    const loadInventoryOptions = async () => {
+      try {
+        const inv = await apiFetch('/api/inventory');
+        selectAsset.replaceChildren(h('option', { value: '' }, 'Nenhum (anúncio livre)'));
+        (inv.properties || []).forEach((prop) => {
+          selectAsset.appendChild(
+            h('option', { value: `prop:${prop.id}` }, `Propriedade: ${prop.name} (${prop.location})`)
+          );
+        });
+        (inv.items || []).forEach((it) => {
+          selectAsset.appendChild(
+            h('option', { value: `item:${it.id}` }, `Item: ${it.item_name} (disp.: ${it.quantity})`)
+          );
+        });
+
+        if (preset && preset.presetType === 'property' && preset.presetId) {
+          selectAsset.value = `prop:${preset.presetId}`;
+        } else if (preset && preset.presetType === 'item' && preset.presetId) {
+          selectAsset.value = `item:${preset.presetId}`;
+          qtyField.style.display = 'flex';
+        }
+      } catch {}
+    };
 
     const loadAds = async () => {
       listWrap.replaceChildren(h('p', { class: 'modal-note' }, 'Carregando mural...'));
       try {
-        const res = await fetch(`${API_URL}/api/ads`);
+        const res = await fetch(`${API_URL}/api/mural`);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Erro ao carregar anúncios.');
 
-        const ads = Array.isArray(data) ? data : (data.ads || []);
+        const ads = data.mural || data.ads || [];
         listWrap.replaceChildren();
         if (ads.length === 0) {
           listWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum anúncio publicado ainda.'));
@@ -569,6 +539,7 @@
         }
 
         ads.forEach((anuncio) => {
+          const isLinked = Boolean(anuncio.property_name || anuncio.inventory_item_name);
           listWrap.appendChild(
             h(
               'div',
@@ -580,7 +551,24 @@
                 h('span', { class: 'item-price' }, formatAdPrice(anuncio.price))
               ),
               h('span', { class: 'item-sub' }, anuncio.description),
-              h('span', { class: 'item-sub' }, `${anuncio.category} · por @${anuncio.author}`)
+              h(
+                'div',
+                { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center; flex-wrap:wrap;' },
+                h(
+                  'span',
+                  { class: 'item-sub' },
+                  `${anuncio.category} · por @${anuncio.author}${isLinked ? ' · Transferência automática' : ''}`
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'action-btn action-btn--sm action-btn--ghost',
+                    onClick: () => openAdDetail(anuncio, () => openActionModal('anunciar')),
+                  },
+                  'Ver detalhes'
+                )
+              )
             )
           );
         });
@@ -598,25 +586,37 @@
           const title = inputTitulo.value.trim();
           const description = inputDesc.value.trim();
           if (!title || !description) {
-            setFeedback('Preencha título e descrição do anúncio.', 'error');
+            setFeedback('Preencha título e resumo do anúncio.', 'error');
             return;
+          }
+
+          const selected = selectAsset.value;
+          const payload = {
+            title,
+            category: selectCat.value,
+            price: inputPreco.value === '' ? null : Number(inputPreco.value),
+            description,
+            details: inputDetails.value.trim(),
+          };
+
+          if (selected.startsWith('prop:')) {
+            payload.property_id = selected.slice(5);
+          } else if (selected.startsWith('item:')) {
+            payload.inventory_id = Number(selected.slice(5));
+            payload.item_quantity = Math.max(1, Math.floor(Number(inputQty.value) || 1));
           }
 
           submitBtn.disabled = true;
           setFeedback('Publicando anúncio no mural...', 'info');
           try {
-            await apiFetch('/api/ads', {
+            await apiFetch('/api/mural', {
               method: 'POST',
-              body: JSON.stringify({
-                title,
-                category: selectCat.value,
-                price: inputPreco.value === '' ? null : Number(inputPreco.value),
-                description,
-              }),
+              body: JSON.stringify(payload),
             });
             setFeedback('Anúncio publicado com sucesso!', 'success');
             form.reset();
-            await loadAds();
+            qtyField.style.display = 'none';
+            await Promise.all([loadInventoryOptions(), loadAds()]);
           } catch (err) {
             if (err.status !== 401) setFeedback(err.message || 'Erro ao publicar anúncio.', 'error');
           } finally {
@@ -629,15 +629,20 @@
         'div',
         { class: 'form-grid' },
         h('label', { class: 'field' }, h('span', {}, 'Categoria'), selectCat),
-        h('label', { class: 'field' }, h('span', {}, 'Valor sugerido (Dρ)'), inputPreco)
+        h('label', { class: 'field' }, h('span', {}, 'Valor (Dρ)'), inputPreco)
       ),
-      h('label', { class: 'field' }, h('span', {}, 'Descrição'), inputDesc),
+      h('label', { class: 'field' }, h('span', {}, 'Item ou propriedade do seu inventário (transferência automática)'), selectAsset),
+      qtyField,
+      h('label', { class: 'field' }, h('span', {}, 'Resumo curto'), inputDesc),
+      h('label', { class: 'field' }, h('span', {}, 'Detalhes completos (estilo notícia, opcional)'), inputDetails),
       submitBtn
     );
 
     modalBody.append(form, h('hr', { class: 'section-divider' }), h('span', { class: 'badge-label' }, 'Mural recente'), listWrap);
-    loadAds();
+    await Promise.all([loadInventoryOptions(), loadAds()]);
   }
+
+  // ==================== REGISTRO ====================
 
   function renderRegistro() {
     let scope = 'me';
@@ -711,6 +716,8 @@
     loadTransactions();
   }
 
+  // ==================== NOTÍCIAS ====================
+
   async function renderNoticias() {
     const listWrap = h('div', { class: 'card-list' }, h('p', { class: 'modal-note' }, 'Carregando manchetes do Império Espartano...'));
     modalBody.append(h('p', { class: 'modal-note' }, 'Boletins oficiais do Tesouro Monetário Espartano.'), listWrap);
@@ -747,6 +754,8 @@
     }
   }
 
+  // ==================== LEADERBOARD ====================
+
   async function renderLeaderboard() {
     const listWrap = h('div', { class: 'card-list' }, h('p', { class: 'modal-note' }, 'Consultando o tesouro imperial...'));
     modalBody.append(h('p', { class: 'modal-note' }, 'Ranking oficial dos guerreiros por saldo em dracmas-reais (Dρ).'), listWrap);
@@ -777,6 +786,8 @@
       listWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao consultar o ranking.'));
     }
   }
+
+  // ==================== LOJA & MERCADO ====================
 
   const BASE_MONEY_SUPPLY = 10000;
   let currentInflation = { factor: 1.0, totalSupply: BASE_MONEY_SUPPLY, source: 'estimado' };
@@ -819,7 +830,10 @@
     const contentWrap = h('div', { class: 'card-list' });
 
     const getSubOptions = () => (section === 'tesouro'
-      ? [{ key: 'propriedades', label: 'Propriedades' }]
+      ? [
+          { key: 'propriedades', label: 'Propriedades' },
+          { key: 'itens', label: 'Itens da Loja' },
+        ]
       : [
           { key: 'venda', label: 'À Venda (Players)' },
           { key: 'vender', label: 'Vender ao Tesouro' },
@@ -939,11 +953,72 @@
         return;
       }
 
+      if (section === 'tesouro' && sub === 'itens') {
+        contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando itens da Loja Imperial...'));
+        try {
+          const data = await fetch(`${API_URL}/api/shop`).then((r) => r.json());
+          const items = data.items || [];
+          contentWrap.replaceChildren();
+          if (items.length === 0) {
+            contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Nenhum item disponível no momento.'));
+            return;
+          }
+          items.forEach((item) => {
+            const outOfStock = Number(item.stock) <= 0;
+            const btn = h(
+              'button',
+              {
+                type: 'button',
+                class: 'action-btn action-btn--sm',
+                disabled: outOfStock,
+                onClick: async () => {
+                  btn.disabled = true;
+                  setFeedback(`Comprando ${item.name}...`, 'info');
+                  try {
+                    const res = await apiFetch(`/api/shop/${item.id}/buy`, {
+                      method: 'POST',
+                      body: JSON.stringify({ quantity: 1 }),
+                    });
+                    updateBalanceUI(res.balance);
+                    setFeedback(`${item.name} adicionado ao seu Inventário! Saldo: ${formatDracma(res.balance)}.`, 'success');
+                    renderContent();
+                  } catch (err) {
+                    if (err.status !== 401) {
+                      setFeedback(err.message || 'Erro ao comprar item.', 'error');
+                      btn.disabled = false;
+                    }
+                  }
+                },
+              },
+              outOfStock ? 'Esgotado' : 'Comprar'
+            );
+
+            contentWrap.appendChild(
+              h(
+                'div',
+                { class: 'item-card' },
+                h(
+                  'div',
+                  { class: 'item-meta' },
+                  h('strong', { class: 'item-title' }, item.name),
+                  h('span', { class: 'item-sub' }, item.description || item.category),
+                  h('span', { class: 'item-sub' }, `${item.category} · Estoque: ${item.stock}`)
+                ),
+                h('div', { class: 'item-right' }, h('span', { class: 'item-price' }, formatDracma(item.adjusted_price)), btn)
+              )
+            );
+          });
+        } catch (err) {
+          contentWrap.replaceChildren(h('p', { class: 'modal-note' }, err.message || 'Erro ao carregar itens.'));
+        }
+        return;
+      }
+
       if (section === 'mercado' && sub === 'venda') {
         contentWrap.appendChild(h('p', { class: 'modal-note' }, 'Carregando anúncios dos players...'));
         try {
-          const data = await apiFetch('/api/ads');
-          const anuncios = Array.isArray(data) ? data : (data.ads || []);
+          const data = await apiFetch('/api/mural');
+          const anuncios = data.mural || data.ads || [];
           contentWrap.replaceChildren();
 
           if (anuncios.length === 0) {
@@ -955,8 +1030,24 @@
             const isOwner = String(anuncio.author || '').toLowerCase() === String(currentUsername || '').toLowerCase();
             const canDelete = isOwner || currentRole === 'admin';
             const canBuy = !isOwner && anuncio.price !== null && Number(anuncio.price) > 0;
+            const linkedBadge = anuncio.property_name
+              ? ` · [${anuncio.property_name}]`
+              : anuncio.inventory_item_name
+              ? ` · [${anuncio.item_quantity || 1}x ${anuncio.inventory_item_name}]`
+              : '';
 
-            const actions = [];
+            const actions = [
+              h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'action-btn action-btn--sm action-btn--ghost',
+                  onClick: () => openAdDetail(anuncio, () => openActionModal('loja')),
+                },
+                'Ver detalhes'
+              ),
+            ];
+
             if (canBuy) {
               const buyBtn = h(
                 'button',
@@ -965,11 +1056,12 @@
                   class: 'action-btn action-btn--sm',
                   onClick: async () => {
                     buyBtn.disabled = true;
-                    setFeedback('Liquidando compra atômica...', 'info');
+                    setFeedback('Liquidando compra e transferência...', 'info');
                     try {
-                      const res = await apiFetch(`/api/ads/${anuncio.id}/buy`, { method: 'POST' });
+                      const res = await apiFetch(`/api/mural/${anuncio.id}/buy`, { method: 'POST' });
                       updateBalanceUI(res.balance);
-                      setFeedback(`Anúncio "${anuncio.title}" comprado! Saldo: ${formatDracma(res.balance)}.`, 'success');
+                      const extra = res.transfer_note ? ` (${res.transfer_note})` : '';
+                      setFeedback(`Anúncio "${anuncio.title}" comprado${extra}! Saldo: ${formatDracma(res.balance)}.`, 'success');
                       renderContent();
                     } catch (err) {
                       if (err.status !== 401) {
@@ -989,13 +1081,13 @@
                 'button',
                 {
                   type: 'button',
-                  class: 'action-btn action-btn--sm',
+                  class: 'action-btn action-btn--sm action-btn--ghost',
                   onClick: async () => {
                     if (!window.confirm(`Apagar o anúncio "${anuncio.title}"?`)) return;
                     deleteBtn.disabled = true;
                     setFeedback('Apagando anúncio...', 'info');
                     try {
-                      await apiFetch(`/api/ads/${anuncio.id}`, { method: 'DELETE' });
+                      await apiFetch(`/api/mural/${anuncio.id}`, { method: 'DELETE' });
                       setFeedback('Anúncio removido do Mural.', 'success');
                       renderContent();
                     } catch (err) {
@@ -1024,9 +1116,9 @@
                 h('span', { class: 'item-sub' }, anuncio.description || ''),
                 h(
                   'div',
-                  { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
-                  h('span', { class: 'item-sub' }, `${anuncio.category || 'Geral'} · por @${anuncio.author || 'player'}`),
-                  h('div', { style: 'display:flex; gap:0.4rem;' }, ...actions)
+                  { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center; flex-wrap:wrap;' },
+                  h('span', { class: 'item-sub' }, `${anuncio.category || 'Geral'} · por @${anuncio.author || 'player'}${linkedBadge}`),
+                  h('div', { style: 'display:flex; gap:0.4rem; flex-wrap:wrap;' }, ...actions)
                 )
               )
             );
@@ -1093,17 +1185,16 @@
   }
 
   const ACTIONS = {
+    inventario: { kicker: 'Bens do Guerreiro', title: 'Meu Inventário', render: renderInventario },
     transferir: { kicker: 'Remessa Oficial · .pay', title: 'Transferir', render: renderTransferir },
-    comprar: { kicker: 'Mercado do Império', title: 'Comprar', render: renderComprar },
-    vender: { kicker: 'Mercado do Império', title: 'Vender para Jogadores', render: renderVender },
-    anunciar: { kicker: 'Mural da Ágora', title: 'Anunciar', render: renderAnunciar },
+    anunciar: { kicker: 'Mural da Ágora', title: 'Anunciar / Vender', render: renderAnunciar },
     registro: { kicker: 'archeía-synallagón', title: 'Registro de transações', render: renderRegistro },
     noticias: { kicker: 'Portal do Império Espartano', title: 'Notícias econômicas', render: renderNoticias },
     leaderboard: { kicker: 'Glória de Esparta', title: 'Ranking de Guerreiros', render: renderLeaderboard },
     loja: { kicker: 'Comércio & Inflação Automática', title: 'Loja do Império', render: renderLoja },
   };
 
-  function openActionModal(actionKey) {
+  function openActionModal(actionKey, payload) {
     const config = ACTIONS[actionKey];
     if (!config) return;
     currentModalAction = actionKey;
@@ -1111,7 +1202,7 @@
     modalTitle.textContent = config.title;
     modalBody.replaceChildren();
     clearFeedback();
-    config.render();
+    config.render(payload);
     modalBackdrop.classList.add('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'false');
     if (modalClose) modalClose.focus();

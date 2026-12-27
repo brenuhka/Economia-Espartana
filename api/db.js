@@ -67,13 +67,27 @@ async function initSchema() {
       yield_or_detail TEXT DEFAULT '',
       weekly_amount REAL NOT NULL DEFAULT 0
     )`,
+    `CREATE TABLE IF NOT EXISTS inventory (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner TEXT NOT NULL,
+      shop_item_id INTEGER,
+      item_name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Geral',
+      description TEXT DEFAULT '',
+      quantity INTEGER NOT NULL DEFAULT 1,
+      acquired_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
     `CREATE TABLE IF NOT EXISTS ads (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
       category TEXT NOT NULL DEFAULT 'Serviços / Outros',
       price REAL,
       description TEXT NOT NULL,
+      details TEXT DEFAULT '',
       author TEXT NOT NULL,
+      property_id TEXT DEFAULT NULL,
+      inventory_id INTEGER DEFAULT NULL,
+      item_quantity INTEGER NOT NULL DEFAULT 1,
       status TEXT NOT NULL DEFAULT 'active',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
@@ -110,12 +124,19 @@ async function initSchema() {
   ], 'write');
 
   // Migrações seguras para bancos já existentes
-  try {
-    await execute('ALTER TABLE properties ADD COLUMN weekly_amount REAL NOT NULL DEFAULT 0');
-  } catch {}
-  try {
-    await execute("ALTER TABLE ads ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
-  } catch {}
+  const migrations = [
+    'ALTER TABLE properties ADD COLUMN weekly_amount REAL NOT NULL DEFAULT 0',
+    "ALTER TABLE ads ADD COLUMN status TEXT NOT NULL DEFAULT 'active'",
+    "ALTER TABLE ads ADD COLUMN details TEXT DEFAULT ''",
+    'ALTER TABLE ads ADD COLUMN property_id TEXT DEFAULT NULL',
+    'ALTER TABLE ads ADD COLUMN inventory_id INTEGER DEFAULT NULL',
+    'ALTER TABLE ads ADD COLUMN item_quantity INTEGER NOT NULL DEFAULT 1',
+  ];
+  for (const sql of migrations) {
+    try {
+      await execute(sql);
+    } catch {}
+  }
 }
 
 async function ensureTreasuryAccount() {

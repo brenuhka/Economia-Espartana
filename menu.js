@@ -190,6 +190,7 @@
       currentUsername = user.username;
       localStorage.setItem(STORAGE_KEYS.username, user.username);
       updateUserUI(user.username);
+      currentRole = user.role || 'cidadao';
     }
     if (btnAdmin) {
       btnAdmin.hidden = user.role !== 'admin';
@@ -1329,7 +1330,37 @@ function renderAnunciar() {
             return;
           }
 
-          anuncios.forEach((anuncio) => {
+        anuncios.forEach((anuncio) => {
+            const isOwner =
+              String(anuncio.author || '').toLowerCase() === String(currentUsername || '').toLowerCase();
+            const canDelete = isOwner || currentRole === 'admin';
+
+            const deleteBtn = canDelete
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    class: 'action-btn action-btn--sm',
+                    onClick: async () => {
+                      if (!window.confirm(`Apagar o anúncio "${anuncio.title}"?`)) return;
+                      deleteBtn.disabled = true;
+                      setFeedback('Apagando anúncio...', 'info');
+                      try {
+                        await apiFetch(`/api/ads/${anuncio.id}`, { method: 'DELETE' });
+                        setFeedback('Anúncio removido do Mural.', 'success');
+                        renderContent();
+                      } catch (err) {
+                        if (err.status !== 401) {
+                          setFeedback(err.message || 'Erro ao apagar anúncio.', 'error');
+                          deleteBtn.disabled = false;
+                        }
+                      }
+                    },
+                  },
+                  'Apagar'
+                )
+              : null;
+
             contentWrap.appendChild(
               h(
                 'div',
@@ -1341,10 +1372,16 @@ function renderAnunciar() {
                   h('span', { class: 'item-price' }, formatDracma(anuncio.price))
                 ),
                 h('span', { class: 'item-sub' }, anuncio.description || ''),
-                h('span', { class: 'item-sub' }, `${anuncio.category || 'Geral'} · por @${anuncio.author || 'player'}`)
+                h(
+                  'div',
+                  { style: 'display:flex; justify-content:space-between; gap:0.6rem; align-items:center;' },
+                  h('span', { class: 'item-sub' }, `${anuncio.category || 'Geral'} · por @${anuncio.author || 'player'}`),
+                  deleteBtn
+                )
               )
             );
           });
+
         } catch (err) {
           if (err.status === 401) return;
           contentWrap.replaceChildren(

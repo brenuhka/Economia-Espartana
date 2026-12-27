@@ -369,6 +369,33 @@ app.post('/api/ads', authMiddleware, async (req, res) => {
   }
 });
 
+// DELETE /api/ads/:id — apaga anúncio (dono ou admin)
+app.delete('/api/ads/:id', authMiddleware, async (req, res) => {
+  try {
+    const adId = Number(req.params.id);
+    if (!Number.isInteger(adId) || adId <= 0) {
+      return res.status(400).json({ error: 'ID de anúncio inválido.' });
+    }
+
+    const ad = await queryOne('SELECT id, author FROM ads WHERE id = ?', [adId]);
+    if (!ad) {
+      return res.status(404).json({ error: 'Anúncio não encontrado.' });
+    }
+
+    const isOwner = String(ad.author || '').toLowerCase() === String(req.user.username || '').toLowerCase();
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ error: 'Apenas o dono ou administrador pode apagar este anúncio.' });
+    }
+
+    await execute('DELETE FROM ads WHERE id = ?', [adId]);
+    return res.json({ ok: true, id: adId });
+  } catch (err) {
+    console.error('[DELETE /api/ads/:id]', err);
+    return res.status(500).json({ error: 'Erro ao apagar anúncio.' });
+  }
+});
+
 // Transação atômica de transferência com imposto imperial (tax_rate)
 async function executeTransfer(senderId, receiverUsername, amount, description) {
   const tx = await db.transaction('write');

@@ -13,103 +13,121 @@
       --border: rgba(214, 162, 76, 0.28);
       --gold: #c9973e;
       --gold-light: #f0cf85;
+      --gold-dark: #8c621b;
       --text: #f3e6cc;
+      --muted: #b8a382;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 20px 14px 40px;
+      padding: 18px 14px 135px;
       background: radial-gradient(circle at top, #1d150d 0%, var(--bg) 65%);
       color: var(--text);
       font-family: system-ui, -apple-system, sans-serif;
     }
     .wrap { max-width: 980px; margin: 0 auto; }
-    .header { text-align: center; margin-bottom: 18px; }
-    .header .crest { font-family: 'Cinzel', serif; font-size: 26px; color: var(--gold-light); line-height: 1; }
-    .header .sub { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-top: 4px; }
-    .header h1 { font-family: 'Cinzel', serif; font-size: 26px; letter-spacing: 3px; margin: 6px 0 0; text-transform: uppercase; }
+    .header { text-align: center; margin-bottom: 16px; }
+    .header .crest { font-family: 'Cinzel', serif; font-size: 24px; color: var(--gold-light); line-height: 1; }
+    .header .sub { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-top: 3px; }
+    .header h1 { font-family: 'Cinzel', serif; font-size: 22px; letter-spacing: 2.5px; margin: 4px 0 0; text-transform: uppercase; }
 
     .topbar {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; padding: 10px 16px;
+      display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+      margin-bottom: 12px; padding: 10px 14px;
       background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
-      gap: 10px; flex-wrap: wrap;
     }
-    .topbar .label { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 2px; color: var(--gold-light); text-transform: uppercase; }
+    .saldo-badge {
+      font-family: 'Cinzel', serif; font-size: 12px; color: var(--gold-light);
+      margin-right: auto; letter-spacing: 1px;
+    }
     .btn-sec {
-      padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 6px; border: 1px solid var(--border);
       background: rgba(214, 162, 76, 0.08); color: var(--gold-light);
-      font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 1.5px;
+      font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 1.5px;
       text-transform: uppercase; text-decoration: none; cursor: pointer;
     }
     .btn-gold {
-      padding: 9px 16px; border-radius: 6px; border: 1px solid #f0cf85;
+      padding: 10px 18px; border-radius: 6px; border: 1px solid #f0cf85;
       background: linear-gradient(180deg, #d8a64b, #9e7123); color: #160f07;
       font-family: 'Cinzel', serif; font-weight: 700; font-size: 11px;
       letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer;
     }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
     .canvas-wrap {
       position: relative; border-radius: 8px; overflow: hidden;
       border: 1px solid var(--border); box-shadow: 0 18px 45px rgba(0,0,0,0.65);
       background: #0b0907;
     }
-
-    .overlay-bloqueio {
-      position: absolute; inset: 0; display: none; flex-direction: column;
-      align-items: center; justify-content: center; gap: 10px;
-      background: rgba(11, 9, 7, 0.78); backdrop-filter: blur(3px);
-      text-align: center; padding: 20px; z-index: 5;
-    }
-    .overlay-bloqueio.ativo { display: flex; }
-    .overlay-bloqueio h3 {
-      margin: 0; font-family: 'Cinzel', serif; color: var(--gold-light);
-      font-size: 20px; letter-spacing: 2px; text-transform: uppercase;
-    }
-    .overlay-bloqueio p { margin: 0; font-size: 13px; color: #e8d5b0; max-width: 360px; }
-
-    canvas { display: block; width: 100%; height: auto; }
-    .actions {
-      margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px;
-      align-items: center; justify-content: space-between;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 12px 16px;
-    }
-    select {
-      padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);
-      background: #120e09; color: var(--gold-light); font-size: 13px;
-    }
-    .hud {
-      margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px;
-      justify-content: space-between; font-size: 13px; color: #e8d5b0;
-      padding: 10px 14px; background: rgba(23,18,12,0.85);
-      border: 1px solid var(--border); border-radius: 8px;
-    }
-    .hud strong { color: var(--gold-light); }
-    .log {
-      margin-top: 10px; padding: 11px 14px; border-radius: 8px;
-      background: #14100b; border: 1px solid var(--border);
-      border-left: 3px solid var(--gold); font-size: 13px; color: #f0e1c6;
-    }
-  
-    body { padding-bottom: 110px !important; }
+    canvas { display: block; width: 100%; height: auto; transition: filter .35s ease; }
     .canvas-wrap.bloqueada canvas { filter: blur(6px) brightness(0.32); }
+
+    .lock-overlay {
+      display: none; position: absolute; inset: 0;
+      align-items: center; justify-content: center; flex-direction: column;
+      text-align: center; padding: 20px;
+      background: radial-gradient(circle, rgba(12, 9, 7, 0.5) 0%, rgba(12, 9, 7, 0.88) 100%);
+      z-index: 10;
+    }
+    .canvas-wrap.bloqueada .lock-overlay { display: flex; }
     .lock-icon {
-      width: 66px; height: 66px; border-radius: 50%;
+      width: 60px; height: 60px; border-radius: 50%;
       border: 1px solid var(--gold); background: rgba(20, 15, 10, 0.92);
       display: flex; align-items: center; justify-content: center;
-      margin-bottom: 8px; box-shadow: 0 0 28px rgba(212, 166, 74, 0.25);
+      margin-bottom: 12px; box-shadow: 0 0 24px rgba(212, 166, 74, 0.25);
     }
-    .actions {
-      position: fixed !important; bottom: 0; left: 0; right: 0; z-index: 50;
-      margin: 0 !important; border-radius: 14px 14px 0 0 !important;
-      border-bottom: none !important;
-      background: rgba(18, 13, 9, 0.96) !important;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 -10px 30px rgba(0,0,0,0.75);
-      justify-content: center !important;
+    .lock-overlay h3 {
+      font-family: 'Cinzel', serif; margin: 0 0 6px; font-size: 18px;
+      letter-spacing: 2px; color: var(--gold-light); text-transform: uppercase;
+    }
+    .lock-overlay p {
+      margin: 0 0 14px; font-size: 12px; color: var(--muted); max-width: 300px; line-height: 1.45;
     }
 
+    .hud {
+      margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: space-between; font-size: 12px; color: #e8d5b0;
+      padding: 9px 12px; background: rgba(23,18,12,0.85);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .canvas-wrap.bloqueada ~ .hud { display: none; }
+    .hud strong { color: var(--gold-light); }
+
+    .log {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: #14100b; border: 1px solid var(--border);
+      border-left: 3px solid var(--gold); font-size: 12px; color: #f0e1c6;
+    }
+
+    /* DOCK INFERIOR FIXA (IDÊNTICA À FAZENDA) */
+    .farm-dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+      background: rgba(15, 11, 7, 0.96);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.75);
+    }
+    .dock-select {
+      width: 100%; max-width: 560px; display: block; margin: 0 auto 10px;
+      padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #140f0a;
+      color: var(--gold-light); font-size: 13px; text-align: center;
+    }
+    .dock-grid {
+      max-width: 560px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    }
+    .dock-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; padding: 8px 4px; border-radius: 8px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--gold-light); cursor: pointer;
+      font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 1px;
+      text-transform: uppercase; transition: background .2s, opacity .2s;
+    }
+    .dock-btn:active { background: rgba(214, 162, 76, 0.14); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn svg { width: 19px; height: 19px; }
   </style>
 </head>
 <body>
@@ -121,19 +139,24 @@
     </div>
 
     <div class="topbar">
-      <span class="label">Saldo: <span id="txtSaldo">0.00</span> Dρ</span>
-      <a class="btn-sec" href="/menu.html">Voltar ao Menu</a>
+      <span class="saldo-badge">Saldo: <span id="txtSaldo">--</span> Dρ</span>
+      <a class="btn-sec" href="../menu.html">Voltar ao Menu</a>
     </div>
 
-    <div class="canvas-wrap">
+    <!-- JÁ ABRE BLOQUEADA POR PADRÃO IGUAL À FAZENDA -->
+    <div class="canvas-wrap bloqueada" id="canvasWrap">
       <canvas id="mineCanvas" width="960" height="440"></canvas>
-      <div class="overlay-bloqueio" id="overlayBloqueio">
-        <div class="lock-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f0cf85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-        <h3 id="ovTitulo">Mina Bloqueada</h3>
-        <p id="ovDesc">Adquira esta propriedade para iniciar expedições.</p>
-        <button class="btn-gold" id="btnComprarMina" onclick="comprarMina()" style="display:none;">Adquirir Mina</button>
+      <div class="lock-overlay" id="lockOverlay">
+        <div class="lock-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f0cf85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <h3 id="ovTitulo">Propriedade Bloqueada</h3>
+        <p id="ovDesc">Você ainda não adquiriu esta mina. Adquira a escritura para operar carrinhos, melhorar picaretas e extrair minérios.</p>
+        <button class="btn-gold" id="btnComprarMina" onclick="comprarMina()">Adquirir Propriedade</button>
       </div>
-
     </div>
 
     <div class="hud">
@@ -143,23 +166,47 @@
       <div>Status: <strong id="txtStatus">Aguardando</strong></div>
     </div>
 
-    <div class="actions">
-      <select id="selectMina" onchange="carregarEstado()">
-        <option value="" selected disabled>Toque para selecionar a mina</option>
-        <option value="1">Mina #01 — Encosta Norte</option>
-        <option value="2">Mina #02 — Veio Central</option>
-        <option value="3">Mina #03 — Fenda Profunda</option>
-      </select>
+    <div class="log" id="log">Selecione um lote mineral na lista para atualizar e gerenciar.</div>
+  </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-sec acao-mina" id="btnCarrinho" onclick="comprarCarrinho()">+ Carrinho</button>
-        <button class="btn-sec acao-mina" id="btnPicareta" onclick="melhorarPicareta()">+ Picareta</button>
-        <button class="btn-gold acao-mina" id="btnIniciar" onclick="iniciarExpedicao()">Iniciar Expedição</button>
-        <button class="btn-gold acao-mina" id="btnDescarregar" onclick="descarregar()" disabled>Descarregar</button>
-      </div>
+  <!-- DOCK INFERIOR FIXA -->
+  <div class="farm-dock">
+    <select class="dock-select" id="selectMina" onchange="carregarEstado()">
+      <option value="" selected disabled>Toque para selecionar o lote mineral</option>
+      <option value="1">Lote Mineral #01</option>
+      <option value="2">Lote Mineral #02</option>
+      <option value="3">Lote Mineral #03</option>
+      <option value="4">Lote Mineral #04</option>
+      <option value="5">Lote Mineral #05</option>
+      <option value="6">Lote Mineral #06</option>
+      <option value="7">Lote Mineral #07</option>
+      <option value="8">Lote Mineral #08</option>
+      <option value="9">Lote Mineral #09</option>
+      <option value="10">Lote Mineral #10</option>
+      <option value="11">Lote Mineral #11</option>
+    </select>
+
+    <div class="dock-grid">
+      <button class="dock-btn acao-mina" id="btnCarrinho" onclick="comprarCarrinho()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="19" r="2"/><circle cx="17" cy="19" r="2"/><path d="M3 7h18l-2 9H6L3 7Z"/><path d="M3 7l-1-3"/></svg>
+        <span>Carrinho</span>
+      </button>
+
+      <button class="dock-btn acao-mina" id="btnPicareta" onclick="melhorarPicareta()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6"/><path d="M12 6l6 6"/><path d="M5 19l9-9"/><path d="M3 21l2-2"/></svg>
+        <span>Picareta</span>
+      </button>
+
+      <button class="dock-btn acao-mina" id="btnIniciar" onclick="iniciarExpedicao()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>Iniciar</span>
+      </button>
+
+      <button class="dock-btn acao-mina" id="btnDescarregar" onclick="descarregar()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span>Coletar</span>
+      </button>
     </div>
-
-    <div class="log" id="log">Selecione uma mina na lista para atualizar e gerenciar.</div>
   </div>
 
   <script>
@@ -172,130 +219,105 @@
 
     function getHeaders() {
       const token = localStorage.getItem('tme_token') || localStorage.getItem('token') || '';
-      return {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
+      return { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
     }
+    function setLog(msg) { document.getElementById('log').textContent = msg; }
+    function bloquearBotoes(bloquear) { document.querySelectorAll('.acao-mina').forEach(b => { b.disabled = bloquear; }); }
 
-    function setLog(msg) {
-      document.getElementById('log').textContent = msg;
-    }
-
-    function bloquearBotoes(bloquear) {
-      document.querySelectorAll('.acao-mina').forEach(b => { b.disabled = bloquear; });
-    }
-    bloquearBotoes(true);
-
-    // ===== Estado do Canvas =====
     const canvas = document.getElementById('mineCanvas');
     const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
-
-    let numCarrinhos = 1;
-    let ativo = false;
-    let t = 0;
-    let periodo = 'noite';
+    const W = canvas.width, H = canvas.height;
+    let numCarrinhos = 1, ativo = false, t = 0;
 
     function detectarPeriodo(hora) {
       if (hora >= 5 && hora < 12) return 'manha';
       if (hora >= 12 && hora < 18) return 'tarde';
       return 'noite';
     }
-    periodo = detectarPeriodo(new Date().getHours());
+    let periodo = detectarPeriodo(new Date().getHours());
 
-    const estrelas = Array.from({ length: 42 }, () => ({
-      x: Math.random() * W, y: Math.random() * 210, r: 0.7 + Math.random() * 1.4, p: Math.random() * Math.PI * 2
-    }));
-    const particulas = Array.from({ length: 28 }, () => ({
-      x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 1.8,
-      vx: -0.25 + Math.random() * 0.5, vy: -0.15 - Math.random() * 0.35, a: 0.2 + Math.random() * 0.45
-    }));
-    const britas = Array.from({ length: 160 }, () => ({
-      x: 92 + Math.random() * 830, y: 347 + Math.random() * 8, r: 1.2 + Math.random() * 2.2,
-      c: Math.random() > 0.5 ? '#544e48' : '#3a342e'
-    }));
-    const carrinhos = [0, 1, 2, 3].map(i => ({
-      x: 240 + i * 165, dir: i % 2 === 0 ? 1 : -1, speed: 1.4 + i * 0.08
-    }));
+    const estrelas = Array.from({ length: 42 }, () => ({ x: Math.random() * W, y: Math.random() * 210, r: 0.7 + Math.random() * 1.4, p: Math.random() * Math.PI * 2 }));
+    const particulas = Array.from({ length: 28 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 1.8, vx: -0.25 + Math.random() * 0.5, vy: -0.15 - Math.random() * 0.35, a: 0.2 + Math.random() * 0.45 }));
+    const britas = Array.from({ length: 160 }, () => ({ x: 92 + Math.random() * 830, y: 347 + Math.random() * 8, r: 1.2 + Math.random() * 2.2, c: Math.random() > 0.5 ? '#544e48' : '#3a342e' }));
+    const carrinhos = [0, 1, 2, 3].map(i => ({ x: 240 + i * 165, dir: i % 2 === 0 ? 1 : -1, speed: 1.4 + i * 0.08 }));
 
     function formatarRestante(ms) {
       if (ms <= 0) return 'Pronta!';
       const s = Math.floor(ms / 1000);
-      const d = Math.floor(s / 86400);
-      const h = Math.floor((s % 86400) / 3600);
-      const m = Math.floor((s % 3600) / 60);
-      return `${d}d ${h}h ${m}m`;
+      return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
     }
 
     async function carregarEstado() {
       const minaId = document.getElementById('selectMina').value;
       if (!minaId) return;
+      const wrap = document.getElementById('canvasWrap');
+      const ovTitulo = document.getElementById('ovTitulo');
+      const ovDesc = document.getElementById('ovDesc');
+      const btnComp = document.getElementById('btnComprarMina');
+
       try {
         const res = await fetch(`${API_BASE}/api/mina/estado?mina_id=${minaId}`, { headers: getHeaders() });
         const data = await res.json();
-        if (!data.ok) { setLog(data.erro || 'Erro ao carregar mina.'); bloquearBotoes(true); return; }
-
-        document.getElementById('txtSaldo').textContent = Number(data.saldo || 0).toFixed(2);
-        document.getElementById('txtCarrinhos').textContent = data.carrinhos;
-        document.getElementById('txtPicareta').textContent = `Nível ${data.picareta_nivel}`;
-        document.getElementById('txtTempo').textContent = `${data.dias_expedicao} dias`;
-
-        const ov = document.getElementById("overlayBloqueio");
-        const ovTitulo = document.getElementById("ovTitulo");
-        const ovDesc = document.getElementById("ovDesc");
-        const btnComp = document.getElementById("btnComprarMina");
-        const prop = data.propriedade;
-
-        if (prop && !prop.e_dono) {
-          ov.classList.add("ativo");
-          document.querySelector(".canvas-wrap").classList.add("bloqueada");
+        if (!data.ok) {
+          wrap.classList.add('bloqueada');
           bloquearBotoes(true);
-          ativo = false;
-          if (prop.disponivel) {
-            ovTitulo.textContent = prop.nome || "Mina Disponível";
-            ovDesc.textContent = `Esta propriedade está à venda por ${prop.preco.toFixed(2)} Dρ.`;
-            btnComp.style.display = "inline-block";
-            btnComp.textContent = `Adquirir por ${prop.preco.toFixed(2)} Dρ`;
-            setLog("Mina disponível para aquisição.");
-          } else {
-            ovTitulo.textContent = "Mina Ocupada";
-            ovDesc.textContent = `Esta mina já pertence a ${prop.owner}.`;
-            btnComp.style.display = "none";
-            setLog(`Acesso bloqueado: pertence a ${prop.owner}.`);
-          }
+          ovTitulo.textContent = 'Propriedade Bloqueada';
+          ovDesc.textContent = data.erro || 'Faça login ou adquira este lote mineral.';
+          btnComp.style.display = 'none';
+          setLog(data.erro || 'Erro ao carregar mina.');
           return;
-        } else {
-          ov.classList.remove("ativo");
-          document.querySelector(".canvas-wrap").classList.remove("bloqueada");
-          btnComp.style.display = "none";
         }
 
+        document.getElementById('txtSaldo').textContent = Number(data.saldo || 0).toFixed(2);
+        const prop = data.propriedade;
+
+        if (!prop || !prop.e_dono) {
+          wrap.classList.add('bloqueada');
+          bloquearBotoes(true);
+          ativo = false;
+          if (prop && prop.disponivel) {
+            ovTitulo.textContent = prop.nome || 'Propriedade Bloqueada';
+            ovDesc.textContent = `Esta mina pertence ao Tesouro e está disponível por ${prop.preco.toFixed(2)} Dρ.`;
+            btnComp.style.display = 'inline-block';
+            btnComp.textContent = `Adquirir por ${prop.preco.toFixed(2)} Dρ`;
+            setLog('Lote mineral disponível para compra no Tesouro.');
+          } else if (prop) {
+            ovTitulo.textContent = 'Mina Ocupada';
+            ovDesc.textContent = `Este lote já pertence a ${prop.owner}.`;
+            btnComp.style.display = 'none';
+            setLog(`Acesso bloqueado: pertence a ${prop.owner}.`);
+          } else {
+            ovTitulo.textContent = 'Propriedade Bloqueada';
+            ovDesc.textContent = 'Você ainda não adquiriu este lote mineral.';
+            btnComp.style.display = 'none';
+            setLog('Adquira este lote no Tesouro para liberar a mineração.');
+          }
+          return;
+        }
+
+        wrap.classList.remove('bloqueada');
         numCarrinhos = data.carrinhos;
         ativo = data.em_expedicao && !data.pronta;
         if (typeof data.hora_servidor === 'number') periodo = detectarPeriodo(data.hora_servidor);
 
-        const btnCar = document.getElementById('btnCarrinho');
-        btnCar.disabled = data.carrinhos >= 4;
-        btnCar.textContent = data.carrinhos >= 4 ? 'Carrinhos Máx.' : `+ Carrinho (${PRECO_CARRINHO[data.carrinhos + 1]} Dρ)`;
+        document.getElementById('txtCarrinhos').textContent = data.carrinhos;
+        document.getElementById('txtPicareta').textContent = `Nível ${data.picareta_nivel}`;
+        document.getElementById('txtTempo').textContent = `${data.dias_expedicao} dias`;
 
-        const btnPic = document.getElementById('btnPicareta');
-        btnPic.disabled = data.picareta_nivel >= 3;
-        btnPic.textContent = data.picareta_nivel >= 3 ? 'Picareta Máx.' : `+ Picareta (${PRECO_PICARETA[data.picareta_nivel + 1]} Dρ)`;
-
+        document.getElementById('btnCarrinho').disabled = data.carrinhos >= 4;
+        document.getElementById('btnPicareta').disabled = data.picareta_nivel >= 3;
         document.getElementById('btnIniciar').disabled = data.em_expedicao;
         document.getElementById('btnDescarregar').disabled = !data.pronta;
 
         if (data.pronta) {
-          document.getElementById('txtStatus').textContent = 'Pronta para descarregar!';
-          setLog('Os carrinhos retornaram! Clique em Descarregar para receber seus minérios no inventário.');
+          document.getElementById('txtStatus').textContent = 'Pronta!';
+          setLog('Os carrinhos retornaram! Toque em Coletar para receber os minérios.');
         } else if (data.em_expedicao) {
           document.getElementById('txtStatus').textContent = formatarRestante(data.termina_em - data.agora);
-          setLog('Expedição em andamento. Os carrinhos estão operando.');
+          setLog('Expedição em andamento.');
         } else {
           document.getElementById('txtStatus').textContent = 'Parada';
-          setLog('Mina pronta. Clique em Iniciar Expedição.');
+          setLog('Mina pronta. Toque em Iniciar para começar a expedição.');
         }
       } catch (e) {
         setLog('Erro ao conectar com o servidor.');
@@ -305,53 +327,31 @@
     async function acaoPost(rota, corpo = {}) {
       const minaId = Number(document.getElementById('selectMina').value || 0);
       if (!minaId) return;
-      const res = await fetch(`${API_BASE}/api/mina/${rota}`, {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify({ mina_id: minaId, ...corpo }),
-      });
+      const res = await fetch(`${API_BASE}/api/mina/${rota}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ mina_id: minaId, ...corpo }) });
       const data = await res.json();
       setLog(data.mensagem || data.erro || 'Operação concluída.');
       if (data.ok) await carregarEstado();
     }
-
-
-    async function comprarMina() {
-      const minaId = Number(document.getElementById("selectMina").value || 0);
-      if (!minaId) return;
-      const res = await fetch(`${API_BASE}/api/mina/comprar-mina`, {
-        method: "POST",
-        headers: getHeaders(),
-        body: JSON.stringify({ mina_id: minaId })
-      });
-      const data = await res.json();
-      setLog(data.mensagem || data.erro || "Operação concluída.");
-      if (data.ok) await carregarEstado();
-    }
-
+    function comprarMina() { acaoPost('comprar-mina'); }
     function iniciarExpedicao() { acaoPost('iniciar'); }
     function descarregar() { acaoPost('descarregar'); }
     function comprarCarrinho() { acaoPost('comprar-carrinho'); }
     function melhorarPicareta() { acaoPost('melhorar-picareta'); }
 
-    // ===== Renderização Canvas =====
     function paletaCeu() {
       if (periodo === 'manha') return { top: '#2c4c6b', mid: '#8fa7b8', bot: '#f2c18d', mont: '#3d342d', luzLanterna: 0.32 };
       if (periodo === 'tarde') return { top: '#3b2638', mid: '#9e5332', bot: '#e69b4e', mont: '#2d1f18', luzLanterna: 0.55 };
       return { top: '#0b0a10', mid: '#1a1512', bot: '#291c12', mont: '#17110b', luzLanterna: 0.85 };
     }
-
     function desenharFundo() {
       const p = paletaCeu();
       const sky = ctx.createLinearGradient(0, 0, 0, H * 0.74);
       sky.addColorStop(0, p.top); sky.addColorStop(0.6, p.mid); sky.addColorStop(1, p.bot);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-
       if (periodo === 'noite') {
         estrelas.forEach(e => {
           const a = 0.35 + 0.5 * Math.sin(t * 0.03 + e.p);
-          ctx.fillStyle = `rgba(255, 240, 210, ${a})`;
-          ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(255, 240, 210, ${a})`; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
         });
       } else {
         const solX = periodo === 'manha' ? 680 : 540, solY = periodo === 'manha' ? 145 : 175;
@@ -359,25 +359,20 @@
         g.addColorStop(0, 'rgba(255, 238, 175, 0.95)'); g.addColorStop(0.4, 'rgba(255, 195, 105, 0.35)'); g.addColorStop(1, 'rgba(255, 195, 105, 0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(solX, solY, 95, 0, Math.PI * 2); ctx.fill();
       }
-
       ctx.fillStyle = p.mont;
       ctx.beginPath(); ctx.moveTo(0, 300); ctx.lineTo(140, 150); ctx.lineTo(290, 220); ctx.lineTo(480, 100);
       ctx.lineTo(680, 210); ctx.lineTo(860, 130); ctx.lineTo(W, 240); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-
       ctx.fillStyle = '#241a11';
       ctx.beginPath(); ctx.moveTo(0, 95); ctx.lineTo(230, 115); ctx.lineTo(310, 215); ctx.lineTo(340, 345); ctx.lineTo(0, 345); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#1a130c';
       ctx.beginPath(); ctx.moveTo(0, 125); ctx.lineTo(190, 145); ctx.lineTo(265, 230); ctx.lineTo(265, 345); ctx.lineTo(0, 345); ctx.closePath(); ctx.fill();
-
       const chao = ctx.createLinearGradient(0, 330, 0, H);
       chao.addColorStop(0, '#2a1f14'); chao.addColorStop(1, '#120d08');
       ctx.fillStyle = chao; ctx.fillRect(0, 330, W, H - 330);
-
       ctx.fillStyle = '#070504';
       ctx.beginPath(); ctx.arc(165, 275, 68, Math.PI, 0, false); ctx.lineTo(233, 345); ctx.lineTo(97, 345); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#5a3a1e';
       ctx.fillRect(92, 200, 14, 145); ctx.fillRect(224, 200, 14, 145); ctx.fillRect(80, 192, 170, 18);
-
       const flicker = 0.88 + Math.sin(t * 0.14) * 0.12;
       const glow = ctx.createRadialGradient(246, 232, 4, 246, 232, 95 * flicker);
       glow.addColorStop(0, `rgba(255, 205, 95, ${p.luzLanterna})`);
@@ -385,11 +380,9 @@
       glow.addColorStop(1, 'rgba(230, 145, 45, 0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(246, 232, 95 * flicker, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffd56a'; ctx.fillRect(241, 224, 10, 14);
-
       desenharDeposito(p.luzLanterna);
       desenharTrilhos();
     }
-
     function desenharDeposito(luzLanterna) {
       ctx.fillStyle = '#332d28'; ctx.fillRect(790, 336, 155, 16);
       ctx.fillStyle = '#22170e'; ctx.fillRect(805, 268, 128, 68);
@@ -413,7 +406,6 @@
       ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(804, 286, 52, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffd56a'; ctx.fillRect(801, 282, 6, 9);
     }
-
     function desenharTrilhos() {
       ctx.fillStyle = '#2d2722'; ctx.fillRect(92, 345, 832, 11);
       britas.forEach(b => { ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); });
@@ -427,7 +419,6 @@
       ctx.strokeStyle = '#cfd5db'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(92, 342.5); ctx.lineTo(924, 342.5); ctx.stroke();
       ctx.fillStyle = '#2c3035'; for (let x = 180; x < 900; x += 140) ctx.fillRect(x, 341, 4, 5);
     }
-
     function desenharCarrinho(c) {
       const y = 313, cheio = c.dir === 1;
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(c.x + 36, 346, 38, 6, 0, 0, Math.PI * 2); ctx.fill();
@@ -460,24 +451,18 @@
         ctx.fillStyle = '#c9973e'; ctx.beginPath(); ctx.arc(rx, y + 26, 2.2, 0, Math.PI * 2); ctx.fill();
       });
     }
-
     function loop() {
       if (ativo) t++;
       desenharFundo();
       for (let i = 0; i < numCarrinhos; i++) {
         const c = carrinhos[i];
-        if (ativo) {
-          c.x += c.speed * c.dir;
-          if (c.x > 745) c.dir = -1;
-          if (c.x < 120) c.dir = 1;
-        }
+        if (ativo) { c.x += c.speed * c.dir; if (c.x > 745) c.dir = -1; if (c.x < 120) c.dir = 1; }
         if (c.x > 105) desenharCarrinho(c);
       }
       particulas.forEach(p => {
         p.x += p.vx; p.y += p.vy;
         if (p.y < 0 || p.x < 0 || p.x > W) { p.x = Math.random() * W; p.y = H * 0.8; }
-        ctx.fillStyle = `rgba(240, 207, 133, ${p.a})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(240, 207, 133, ${p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       });
       requestAnimationFrame(loop);
     }

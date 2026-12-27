@@ -64,6 +64,13 @@
     return node;
   }
 
+  function formatDateBR(raw) {
+    if (!raw) return '';
+    const d = new Date(String(raw).replace(' ', 'T') + 'Z');
+    if (Number.isNaN(d.getTime())) return String(raw);
+    return d.toLocaleString('pt-BR', { timeZone: 'America/Bahia' });
+  }
+
   function formatDracma(value) {
     const num = Number(value) || 0;
     return `${CURRENCY.symbol} ${new Intl.NumberFormat('pt-BR').format(num)}`;
@@ -293,7 +300,7 @@
           { class: 'ad-detail-meta' },
           h('span', {}, `Vendedor: @${anuncio.author}`),
           h('span', {}, `Preço: ${formatAdPrice(anuncio.price)}`),
-          anuncio.created_at ? h('span', {}, `Publicado em: ${anuncio.created_at}`) : null
+          anuncio.created_at ? h('span', {}, `Publicado em: ${formatDateBR(anuncio.created_at)}`) : null
         ),
         h('span', { class: 'tag tag--estavel' }, linkedLabel),
         h('p', { class: 'modal-note' }, anuncio.description || ''),
@@ -679,7 +686,7 @@
           const sinal = isIncoming ? '+' : '−';
           const priceClass = isIncoming ? 'item-price item-price--in' : 'item-price item-price--out';
           const titulo = `${entry.sender} → ${entry.receiver}`;
-          const detalhe = [entry.description || entry.type, entry.created_at].filter(Boolean).join(' · ');
+          const detalhe = [entry.description || entry.type, formatDateBR(entry.created_at)].filter(Boolean).join(' · ');
 
           listWrap.appendChild(
             h(

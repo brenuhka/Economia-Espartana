@@ -393,15 +393,105 @@ module.exports = function criarRotasFazenda(db) {
         });
       }
 
-      const precoUnit = row.com_agrotoxico ? cultura.venda * 0.8 : cultura.venda;
-      const ganho = +(Number(row.quantidade) * precoUnit).toFixed(2);
-      await creditarSaldo(user, ganho, `Colheita de ${row.quantidade} ${cultura.nome}`);
+      const precoUnit = +(row.com_agrotoxico ? cultura.venda * 0.8 : cultura.venda).toFixed(2);
+      const nomeItem = cultura.nome + (row.com_agrotoxico ? " (c/ Agrotóxico)" : "");
+      const descItem = `Safra agrícola. Venda ao governo: ${precoUnit} Dρ/un.`;
+      const qtdColhida = Number(row.quantidade);
+      const ownerName = String(user.username);
+
+      const existente = await db.execute({
+        sql: "SELECT id FROM inventory WHERE LOWER(owner) = LOWER(?) AND item_name = ? AND category = 'Agrícola' LIMIT 1",
+        args: [ownerName, nomeItem],
+      });
+
+      if (existente.rows.length > 0) {
+        await db.execute({
+          sql: "UPDATE inventory SET quantity = quantity + ?, description = ? WHERE id = ?",
+          args: [qtdColhida, descItem, existente.rows[0].id],
+        });
+      } else {
+        await db.execute({
+          sql: "INSERT INTO inventory (owner, item_name, category, description, quantity) VALUES (?, ?, 'Agrícola', ?, ?)",
+          args: [ownerName, nomeItem, descItem, qtdColhida],
+        });
+      }
 
       res.json({
         ok: true,
         perdeu: false,
+        quantidade: qtdColhida,
+        nome: nomeItem,
+        mensagem: `Colheita concluída! +${qtdColhida}x ${nomeItem} adicionado(s) ao seu inventário do menu.`,
+      });
+    } catch (err) {
+      res.status(500).json({ erro: err.message });
+    }
+  });
+
+  // Listar itens agrícolas do inventário oficial do menu
+  router.get('/inventario', async (req, res) => {
+    try {
+      const user = await obterUsuario(req);
+      if (!user) return res.status(401).json({ erro: 'Faça login para ver o inventário.' });
+
+      const result = await db.execute({
+        sql: "SELECT id AS item_id, item_name AS nome, category AS categoria, quantity AS quantidade, description FROM inventory WHERE LOWER(owner) = LOWER(?) AND category = 'Agrícola' AND quantity > 0",
+        args: [String(user.username)],
+      });
+
+      const itens = result.rows.map(r => {
+        const match = String(r.description || '').match(/([0-9]+(?:\.[0-9]+)?)\s*Dρ/);
+        return {
+          item_id: r.item_id,
+          nome: r.nome,
+          categoria: r.categoria,
+          quantidade: Number(r.quantidade),
+          preco_governo: match ? Number(match[1]) : 0,
+        };
+      });
+
+      res.json({ ok: true, itens });
+    } catch (err) {
+      res.status(500).json({ erro: err.message });
+    }
+  });
+
+  // Vender item agrícola do inventário oficial para o governo
+  router.post('/vender-governo', async (req, res) => {
+    try {
+      const user = await obterUsuario(req);
+      if (!user) return res.status(401).json({ erro: 'Faça login para vender itens.' });
+
+      const invId = Number(req.body.item_id);
+      const qtd = Math.floor(Number(req.body.quantidade || 0));
+      if (!invId || qtd <= 0) return res.status(400).json({ erro: 'Informe o item e uma quantidade válida.' });
+
+      const result = await db.execute({
+        sql: "SELECT * FROM inventory WHERE id = ? AND LOWER(owner) = LOWER(?) AND category = 'Agrícola'",
+        args: [invId, String(user.username)],
+      });
+      const item = result.rows[0];
+      if (!item || Number(item.quantity) < qtd) {
+        return res.status(400).json({ erro: 'Quantidade insuficiente no inventário.' });
+      }
+
+      const match = String(item.description || '').match(/([0-9]+(?:\.[0-9]+)?)\s*Dρ/);
+      const precoUnit = match ? Number(match[1]) : 0;
+      const ganho = +(qtd * precoUnit).toFixed(2);
+
+      const novaQtd = Number(item.quantity) - qtd;
+      if (novaQtd <= 0) {
+        await db.execute({ sql: "DELETE FROM inventory WHERE id = ?", args: [invId] });
+      } else {
+        await db.execute({ sql: "UPDATE inventory SET quantity = ? WHERE id = ?", args: [novaQtd, invId] });
+      }
+
+      await creditarSaldo(user, ganho, `Venda ao governo: ${qtd}x ${item.item_name}`);
+
+      res.json({
+        ok: true,
         ganho,
-        mensagem: `Colheita de ${row.quantidade} ${cultura.nome} realizada! Lucro: ${ganho} Dρ.`,
+        mensagem: `Você vendeu ${qtd}x ${item.item_name} ao governo por ${ganho} Dρ!`,
       });
     } catch (err) {
       res.status(500).json({ erro: err.message });

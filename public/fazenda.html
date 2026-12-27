@@ -211,58 +211,127 @@
 
     function log(msg) { document.getElementById('log').textContent = msg; }
 
-    // Temas top-down estilo Graal Online Classic (9 fazendas)
+    // Temas top-down estilo Graal Online Classic (versão verde forte)
     const TEMAS = {
-      1: { nome: "Café", grama1: "#4d8a3c", grama2: "#467f36", terra: "#5c3d28", solo: "#472e1e", tipo: "cafe" },
-      2: { nome: "Trigo", grama1: "#6a913b", grama2: "#608535", terra: "#7a5b32", solo: "#5d4423", tipo: "trigo" },
-      3: { nome: "Algodão", grama1: "#528c45", grama2: "#4b823f", terra: "#6b4c35", solo: "#523826", tipo: "algodao" },
-      4: { nome: "Feijão", grama1: "#4e8a3e", grama2: "#477e38", terra: "#593b25", solo: "#422b1b", tipo: "feijao" },
-      5: { nome: "Milho", grama1: "#5a913c", grama2: "#528436", terra: "#6e4d2e", solo: "#543a22", tipo: "milho" },
-      6: { nome: "Cana-de-açúcar", grama1: "#478a42", grama2: "#407e3b", terra: "#57402a", solo: "#3f2e1e", tipo: "cana" },
-      7: { nome: "Arroz", grama1: "#458754", grama2: "#3e7b4c", terra: "#2a6b80", solo: "#1f5363", tipo: "arroz" },
-      8: { nome: "Soja", grama1: "#518a3e", grama2: "#497d37", terra: "#63452c", solo: "#4b3320", tipo: "soja" },
-      9: { nome: "Mandioca", grama1: "#5c803b", grama2: "#547536", terra: "#7d442b", solo: "#5e321f", tipo: "mandioca" },
+      1: { nome: "Café", tipo: "cafe", telhado: "#8f2c24", terra: "#6b442a", solo: "#4d2f1c" },
+      2: { nome: "Trigo", tipo: "trigo", telhado: "#2c5a8f", terra: "#7a5b32", solo: "#574021" },
+      3: { nome: "Algodão", tipo: "algodao", telhado: "#2d6a4f", terra: "#6b4c35", solo: "#4d3624" },
+      4: { nome: "Feijão", tipo: "feijao", telhado: "#8c4a24", terra: "#5e3c24", solo: "#402716" },
+      5: { nome: "Milho", tipo: "milho", telhado: "#8f6f24", terra: "#6e4d2e", solo: "#4f361f" },
+      6: { nome: "Cana-de-açúcar", tipo: "cana", telhado: "#2a6f75", terra: "#5c422c", solo: "#3f2c1c" },
+      7: { nome: "Arroz", tipo: "arroz", telhado: "#2b5e8f", terra: "#2a6b80", solo: "#1c4d5e" },
+      8: { nome: "Soja", tipo: "soja", telhado: "#3c6e3c", terra: "#63452c", solo: "#452f1d" },
+      9: { nome: "Mandioca", tipo: "mandioca", telhado: "#7a3b2e", terra: "#7d442b", solo: "#572d1b" },
     };
 
-    function desenharArvoreClassic(x, y, s) {
+    function desenharArvoreGomo(x, y, r) {
       ctx.fillStyle = "rgba(0,0,0,0.28)";
-      ctx.beginPath(); ctx.ellipse(x, y + 10 * s, 18 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#4d2f1a";
-      ctx.fillRect(x - 5 * s, y - 4 * s, 10 * s, 14 * s);
-      ctx.fillStyle = "#1f4f22";
-      ctx.beginPath(); ctx.arc(x, y - 14 * s, 19 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#2d7330";
-      ctx.beginPath(); ctx.arc(x - 7 * s, y - 16 * s, 13 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 8 * s, y - 14 * s, 12 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#449e41";
-      ctx.beginPath(); ctx.arc(x - 3 * s, y - 22 * s, 10 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.72, r * 0.95, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#5c3b20";
+      ctx.fillRect(x - r * 0.25, y + r * 0.1, r * 0.5, r * 0.65);
+
+      const gomos = 8;
+      for (let i = 0; i < gomos; i++) {
+        const ang = (i / gomos) * Math.PI * 2;
+        const gx = x + Math.cos(ang) * (r * 0.42);
+        const gy = y + Math.sin(ang) * (r * 0.34);
+        ctx.fillStyle = (i % 2 === 0) ? "#1f7a34" : "#2fa347";
+        ctx.beginPath(); ctx.arc(gx, gy, r * 0.52, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#10451c"; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+      ctx.fillStyle = "#48c75e";
+      ctx.beginPath(); ctx.arc(x, y - r * 0.12, r * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#10451c"; ctx.lineWidth = 1.5; ctx.stroke();
     }
 
-    function desenharCasaClassic(x, y, periodo) {
+    function desenharCaminhoPedra(x, y, w, h, horizontal) {
+      ctx.fillStyle = "#9aa3a0";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#5a6360"; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+
+      const pw = 18, ph = 12;
+      for (let py = y + 2; py < y + h - 4; py += ph) {
+        const offset = ((Math.floor((py - y) / ph)) % 2) * (pw / 2);
+        for (let px = x - offset; px < x + w; px += pw) {
+          const rx = Math.max(x + 2, px + 1);
+          const rw = Math.min(x + w - 2, px + pw - 2) - rx;
+          if (rw > 3) {
+            ctx.fillStyle = ((Math.floor(px) + Math.floor(py)) % 3 === 0) ? "#b5bfbc" : "#c5cfcc";
+            ctx.fillRect(rx, py, rw, ph - 3);
+            ctx.strokeStyle = "#7a8582"; ctx.lineWidth = 1; ctx.strokeRect(rx, py, rw, ph - 3);
+          }
+        }
+      }
+    }
+
+    function desenharBarranco(x, y, w, h, dir) {
+      // Borda de terra escura chanfrada estilo Graal Classic
+      ctx.fillStyle = "#6e4c2e";
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = "#4a311c";
+      if (dir === "baixo") ctx.fillRect(x, y + h - 10, w, 10);
+      if (dir === "cima") ctx.fillRect(x, y, w, 10);
+      ctx.strokeStyle = "#2b1b0e"; ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y, w, h);
+      // Topo de grama verde forte
+      if (dir === "baixo") {
+        ctx.fillStyle = "#43b549";
+        ctx.fillRect(x + 4, y - 2, w - 8, h - 18);
+      } else {
+        ctx.fillStyle = "#43b549";
+        ctx.fillRect(x + 4, y + 18, w - 8, h - 18);
+      }
+    }
+
+    function desenharCasaGraal(x, y, w, h, corTelhado, periodo) {
       // Sombra
       ctx.fillStyle = "rgba(0,0,0,0.32)";
-      ctx.fillRect(x - 6, y + 88, 128, 12);
-      // Parede de madeira
-      ctx.fillStyle = "#a87e52"; ctx.fillRect(x, y + 36, 116, 56);
-      ctx.fillStyle = "#8a643d"; ctx.fillRect(x, y + 76, 116, 16);
-      ctx.strokeStyle = "#3b2313"; ctx.lineWidth = 2; ctx.strokeRect(x, y + 36, 116, 56);
-      // Porta
-      ctx.fillStyle = "#4a2a16"; ctx.fillRect(x + 48, y + 54, 20, 38);
-      ctx.strokeRect(x + 48, y + 54, 20, 38);
-      ctx.fillStyle = "#eab308"; ctx.beginPath(); ctx.arc(x + 63, y + 73, 2.5, 0, Math.PI * 2); ctx.fill();
-      // Janelas
-      const jan = periodo === "noite" ? "#fde047" : "#7dd3fc";
-      ctx.fillStyle = jan; ctx.fillRect(x + 14, y + 54, 22, 18); ctx.fillRect(x + 80, y + 54, 22, 18);
-      ctx.strokeRect(x + 14, y + 54, 22, 18); ctx.strokeRect(x + 80, y + 54, 22, 18);
-      // Telhado azul/marrom estilo Classic
-      ctx.fillStyle = "#8c3224";
-      ctx.beginPath(); ctx.moveTo(x - 10, y + 40); ctx.lineTo(x + 58, y); ctx.lineTo(x + 126, y + 40); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#3b1710"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#b04535";
-      ctx.beginPath(); ctx.moveTo(x - 4, y + 38); ctx.lineTo(x + 58, y + 5); ctx.lineTo(x + 58, y + 38); ctx.closePath(); ctx.fill();
+      ctx.fillRect(x - 4, y + h - 4, w + 10, 12);
+
+      // Frente de madeira com toras verticais
+      const frenteY = y + h * 0.56;
+      const frenteH = h * 0.44;
+      ctx.fillStyle = "#8c6239";
+      ctx.fillRect(x + 4, frenteY, w - 8, frenteH);
+      ctx.strokeStyle = "#3b2313"; ctx.lineWidth = 1.5;
+      for (let tx = x + 12; tx < x + w - 10; tx += 10) {
+        ctx.beginPath(); ctx.moveTo(tx, frenteY); ctx.lineTo(tx, frenteY + frenteH); ctx.stroke();
+      }
+      ctx.strokeStyle = "#261409"; ctx.lineWidth = 2; ctx.strokeRect(x + 4, frenteY, w - 8, frenteH);
+
+      // Porta central
+      const px = x + w / 2 - 12;
+      ctx.fillStyle = "#4a2c16";
+      ctx.fillRect(px, frenteY + 8, 24, frenteH - 8);
+      ctx.strokeRect(px, frenteY + 8, 24, frenteH - 8);
+      ctx.fillStyle = "#eab308"; ctx.fillRect(px + 18, frenteY + 20, 3, 3);
+
+      // Janelas (acesas à noite)
+      const janCor = periodo === "noite" ? "#fde047" : "#bae6fd";
+      ctx.fillStyle = janCor;
+      ctx.fillRect(x + 14, frenteY + 10, 18, 14);
+      ctx.fillRect(x + w - 32, frenteY + 10, 18, 14);
+      ctx.strokeRect(x + 14, frenteY + 10, 18, 14);
+      ctx.strokeRect(x + w - 32, frenteY + 10, 18, 14);
+
+      // Telhado retangular visto de cima com borda escura
+      ctx.fillStyle = corTelhado;
+      ctx.fillRect(x, y, w, h * 0.6);
+      ctx.strokeStyle = "#2e120e"; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h * 0.6);
+      // Parte plana clara no meio (igual aos telhados da referência)
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.fillRect(x + 12, y + 10, w - 24, h * 0.6 - 20);
+      ctx.strokeStyle = "rgba(0,0,0,0.22)"; ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 12, y + 10, w - 24, h * 0.6 - 20);
+
+      // Duas chaminés quadradas no telhado
+      ctx.fillStyle = "#6e4c2e";
+      ctx.fillRect(x + 18, y + 14, 12, 12);
+      ctx.fillRect(x + w - 30, y + 14, 12, 12);
+      ctx.strokeStyle = "#2e1a0c"; ctx.strokeRect(x + 18, y + 14, 12, 12); ctx.strokeRect(x + w - 30, y + 14, 12, 12);
     }
 
-    function desenharPlanta(tipo, cx, cy, progresso) {
+    function desenharPlantaGraal(tipo, cx, cy, progresso) {
       const fase = progresso <= 0 ? 0 : progresso < 35 ? 1 : progresso < 80 ? 2 : 3;
       if (fase === 0) return;
 
@@ -275,26 +344,20 @@
 
       if (tipo === "arroz") {
         ctx.fillStyle = fase === 3 ? "#a3e635" : "#22c55e";
-        for (let i = -2; i <= 2; i++) {
-          ctx.fillRect(cx + i * 3 - 1, cy - (fase === 3 ? 12 : 8), 2, fase === 3 ? 12 : 8);
-        }
+        for (let i = -2; i <= 2; i++) ctx.fillRect(cx + i * 3 - 1, cy - (fase === 3 ? 12 : 8), 2, fase === 3 ? 12 : 8);
         return;
       }
-
       if (tipo === "trigo") {
         ctx.fillStyle = fase === 3 ? "#facc15" : "#84cc16";
-        for (let i = -2; i <= 2; i++) {
-          ctx.fillRect(cx + i * 3 - 1, cy - 11, 2.5, 11);
-        }
+        for (let i = -2; i <= 2; i++) ctx.fillRect(cx + i * 3 - 1, cy - 11, 2.5, 11);
         return;
       }
 
-      // Base de arbusto para as demais culturas
       ctx.fillStyle = "rgba(0,0,0,0.22)";
       ctx.beginPath(); ctx.ellipse(cx, cy + 4, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = tipo === "cana" ? "#4d7c0f" : "#1f5c2e";
+      ctx.fillStyle = tipo === "cana" ? "#4d7c0f" : "#1b6e2e";
       ctx.beginPath(); ctx.arc(cx, cy - 2, fase === 3 ? 9 : 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = tipo === "cana" ? "#65a30d" : "#2e8540";
+      ctx.fillStyle = tipo === "cana" ? "#65a30d" : "#2ea648";
       ctx.beginPath(); ctx.arc(cx - 2, cy - 4, fase === 3 ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
 
       if (fase === 3) {
@@ -305,35 +368,24 @@
           ctx.fillStyle = "#f8fafc";
           ctx.beginPath(); ctx.arc(cx - 3, cy - 3, 3.5, 0, Math.PI * 2); ctx.arc(cx + 3, cy - 2, 3.5, 0, Math.PI * 2); ctx.arc(cx, cy - 7, 3, 0, Math.PI * 2); ctx.fill();
         } else if (tipo === "milho") {
-          ctx.fillStyle = "#facc15";
-          ctx.fillRect(cx - 2, cy - 13, 4, 10);
+          ctx.fillStyle = "#facc15"; ctx.fillRect(cx - 2, cy - 13, 4, 10);
         } else if (tipo === "feijao" || tipo === "soja") {
-          ctx.fillStyle = "#d97706";
-          ctx.fillRect(cx - 4, cy - 4, 3, 2); ctx.fillRect(cx + 1, cy - 2, 3, 2);
-        } else if (tipo === "mandioca") {
-          ctx.fillStyle = "#92400e";
-          ctx.beginPath(); ctx.ellipse(cx, cy + 2, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#d97706"; ctx.fillRect(cx - 4, cy - 4, 3, 2); ctx.fillRect(cx + 1, cy - 2, 3, 2);
         }
       }
     }
 
-    function desenharCanteiro(x, y, w, h, tema, progresso) {
-      // Cerca de madeira ao redor
-      ctx.fillStyle = "#6e4726";
+    function desenharCanteiroGraal(x, y, w, h, tema, progresso) {
+      // Borda de madeira igual aos canteiros da vila
+      ctx.fillStyle = "#7a5230";
       ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
-      ctx.strokeStyle = "#331d0d"; ctx.lineWidth = 2; ctx.strokeRect(x - 4, y - 4, w + 8, h + 8);
-      // Terra arada / água (arroz)
+      ctx.strokeStyle = "#2b1a0c"; ctx.lineWidth = 2; ctx.strokeRect(x - 4, y - 4, w + 8, h + 8);
       ctx.fillStyle = tema.terra;
       ctx.fillRect(x, y, w, h);
       ctx.fillStyle = tema.solo;
-      for (let ry = y + 10; ry < y + h - 4; ry += 20) {
-        ctx.fillRect(x + 6, ry, w - 12, 8);
-      }
-      // Plantas organizadas em grade
+      for (let ry = y + 10; ry < y + h - 4; ry += 22) ctx.fillRect(x + 6, ry, w - 12, 8);
       for (let py = y + 14; py < y + h - 8; py += 22) {
-        for (let px = x + 18; px < x + w - 12; px += 26) {
-          desenharPlanta(tema.tipo, px, py, progresso);
-        }
+        for (let px = x + 18; px < x + w - 12; px += 26) desenharPlantaGraal(tema.tipo, px, py, progresso);
       }
     }
 
@@ -341,59 +393,60 @@
       const tema = TEMAS[fazendaId] || TEMAS[1];
       const w = canvas.width, h = canvas.height;
 
-      // 1. Grama em tiles 32x32 estilo Graal Online Classic
+      // 1. Grama verde forte estilo Graal Online Classic (com tufinhos)
+      ctx.fillStyle = "#47c14d";
+      ctx.fillRect(0, 0, w, h);
       for (let ty = 0; ty < h; ty += 32) {
         for (let tx = 0; tx < w; tx += 32) {
-          ctx.fillStyle = ((tx / 32 + ty / 32) % 2 === 0) ? tema.grama1 : tema.grama2;
-          ctx.fillRect(tx, ty, 32, 32);
+          if ((tx / 32 + ty / 32) % 2 === 0) {
+            ctx.fillStyle = "#3eb344";
+            ctx.fillRect(tx, ty, 32, 32);
+          }
         }
       }
-      // Detalhes sutis de grama
-      ctx.fillStyle = "rgba(255,255,255,0.06)";
-      for (let i = 0; i < 65; i++) {
-        const gx = (i * 97) % w, gy = (i * 53) % h;
-        ctx.fillRect(gx, gy, 3, 5);
+      ctx.fillStyle = "#2d8f32";
+      for (let i = 0; i < 80; i++) {
+        const gx = (i * 89) % w, gy = (i * 61) % h;
+        ctx.fillRect(gx, gy, 3, 2);
+        ctx.fillRect(gx + 4, gy + 2, 2, 3);
       }
 
-      // 2. Caminho de terra bege em cruz com borda suave
-      ctx.fillStyle = "#c9a675";
-      ctx.fillRect(w / 2 - 42, 0, 84, h);
-      ctx.fillRect(0, 148, w, 54);
-      ctx.strokeStyle = "#8a6d43"; ctx.lineWidth = 3;
-      ctx.strokeRect(w / 2 - 42, -2, 84, h + 4);
-      ctx.strokeRect(-2, 148, w + 4, 54);
-      ctx.fillStyle = "#c9a675";
-      ctx.fillRect(w / 2 - 40, 150, 80, 50);
+      // 2. Barrancos de terra em cima à direita e embaixo
+      desenharBarranco(640, -10, 340, 125, "baixo");
+      // Escadinha no barranco
+      ctx.fillStyle = "#c9b393";
+      for (let sy = 95; sy < 118; sy += 6) ctx.fillRect(790, sy, 36, 4);
+      desenharBarranco(-10, 365, w + 20, 90, "cima");
 
-      // 3. Riacho decorativo na Cana-de-açúcar
-      if (tema.tipo === "cana") {
-        ctx.fillStyle = "#2563eb"; ctx.fillRect(w - 92, 0, 62, h);
-        ctx.fillStyle = "#60a5fa"; ctx.fillRect(w - 88, 0, 8, h);
-      }
+      // 3. Caminhos de paralelepípedo em cruz + bloquinho verde no centro
+      desenharCaminhoPedra(w / 2 - 28, 0, 56, h, false);
+      desenharCaminhoPedra(0, 198, w, 46, true);
+      ctx.fillStyle = "#389c45";
+      ctx.fillRect(w / 2 - 14, 207, 28, 28);
+      ctx.strokeStyle = "#1d5e25"; ctx.lineWidth = 2; ctx.strokeRect(w / 2 - 14, 207, 28, 28);
 
-      // 4. Casa principal + árvores no topo
-      desenharCasaClassic(w / 2 - 58, 32, periodo);
-      desenharArvoreClassic(110, 88, 1.05);
-      desenharArvoreClassic(210, 68, 0.9);
-      desenharArvoreClassic(760, 76, 1.0);
-      desenharArvoreClassic(860, 102, 0.95);
+      // 4. Árvores gordinhas em gomos (igual à referência)
+      desenharArvoreGomo(75, 62, 30);
+      desenharArvoreGomo(130, 48, 28);
+      desenharArvoreGomo(180, 68, 26);
+      desenharArvoreGomo(860, 42, 28);
+      desenharArvoreGomo(910, 68, 26);
 
-      // 5. Quatro grandes canteiros de plantação organizados
-      desenharCanteiro(68, 224, 340, 168, tema, progresso);
-      desenharCanteiro(552, 224, 340, 168, tema, progresso);
+      // 5. Casas estilo Graal Classic (frente de toras, telhado reto, 2 chaminés)
+      desenharCasaGraal(250, 46, 152, 112, tema.telhado, periodo);
+      desenharCasaGraal(532, 46, 126, 98, tema.telhado, periodo);
 
-      // 6. Iluminação de acordo com a hora do servidor
+      // 6. Canteiros de terra com plantações
+      desenharCanteiroGraal(44, 264, 384, 86, tema, progresso);
+      desenharCanteiroGraal(532, 264, 384, 86, tema, progresso);
+
+      // 7. Iluminação de acordo com a hora do servidor
       if (periodo === "tarde") {
         ctx.fillStyle = "rgba(234, 88, 12, 0.14)";
         ctx.fillRect(0, 0, w, h);
       } else if (periodo === "noite") {
-        ctx.fillStyle = "rgba(10, 12, 28, 0.52)";
+        ctx.fillStyle = "rgba(8, 12, 28, 0.52)";
         ctx.fillRect(0, 0, w, h);
-        // Halo das janelas à noite
-        const g1 = ctx.createRadialGradient(w / 2 - 33, 94, 4, w / 2 - 33, 94, 48);
-        g1.addColorStop(0, "rgba(253, 224, 71, 0.45)");
-        g1.addColorStop(1, "rgba(253, 224, 71, 0)");
-        ctx.fillStyle = g1; ctx.fillRect(w / 2 - 85, 42, 104, 104);
       }
     }
 

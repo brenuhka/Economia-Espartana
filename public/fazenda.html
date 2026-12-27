@@ -211,242 +211,260 @@
 
     function log(msg) { document.getElementById('log').textContent = msg; }
 
-    // Temas top-down estilo Graal Online Classic (versão verde forte)
+    // Temas realistas em perspectiva para as 9 fazendas
     const TEMAS = {
-      1: { nome: "Café", tipo: "cafe", telhado: "#8f2c24", terra: "#6b442a", solo: "#4d2f1c" },
-      2: { nome: "Trigo", tipo: "trigo", telhado: "#2c5a8f", terra: "#7a5b32", solo: "#574021" },
-      3: { nome: "Algodão", tipo: "algodao", telhado: "#2d6a4f", terra: "#6b4c35", solo: "#4d3624" },
-      4: { nome: "Feijão", tipo: "feijao", telhado: "#8c4a24", terra: "#5e3c24", solo: "#402716" },
-      5: { nome: "Milho", tipo: "milho", telhado: "#8f6f24", terra: "#6e4d2e", solo: "#4f361f" },
-      6: { nome: "Cana-de-açúcar", tipo: "cana", telhado: "#2a6f75", terra: "#5c422c", solo: "#3f2c1c" },
-      7: { nome: "Arroz", tipo: "arroz", telhado: "#2b5e8f", terra: "#2a6b80", solo: "#1c4d5e" },
-      8: { nome: "Soja", tipo: "soja", telhado: "#3c6e3c", terra: "#63452c", solo: "#452f1d" },
-      9: { nome: "Mandioca", tipo: "mandioca", telhado: "#7a3b2e", terra: "#7d442b", solo: "#572d1b" },
+      1: { nome: "Café", soloTop: "#46632a", soloBot: "#243614", sulco: "#2e1b10", monta1: "#4d433d", monta2: "#38302b", planta: "#1b4522", plantaLuz: "#2d6e35", madura: "#b91c1c", estrutura: "casa", montanhaAlta: true },
+      2: { nome: "Trigo", soloTop: "#9a8238", soloBot: "#5c4a1d", sulco: "#4d3816", monta1: "#6b5d47", monta2: "#4f4332", planta: "#b89624", plantaLuz: "#e0bd3d", madura: "#facc15", estrutura: "moinho", montanhaAlta: false },
+      3: { nome: "Algodão", soloTop: "#56703c", soloBot: "#314221", sulco: "#3b281c", monta1: "#5e5a55", monta2: "#45413d", planta: "#3a5c1d", plantaLuz: "#527a2e", madura: "#f8fafc", estrutura: "casa", montanhaAlta: false },
+      4: { nome: "Feijão", soloTop: "#4f6e33", soloBot: "#2b401b", sulco: "#301f13", monta1: "#52443a", monta2: "#3b3028", planta: "#2c5e2b", plantaLuz: "#41853e", madura: "#8a3a1b", estrutura: "celeiro", montanhaAlta: false },
+      5: { nome: "Milho", soloTop: "#5a782f", soloBot: "#334719", sulco: "#3a2716", monta1: "#5e4e3d", monta2: "#42362a", planta: "#3a6b29", plantaLuz: "#518f3b", madura: "#eab308", estrutura: "silo", montanhaAlta: false },
+      6: { nome: "Cana-de-açúcar", soloTop: "#436e36", soloBot: "#223d1b", sulco: "#2e2014", monta1: "#495446", monta2: "#323b30", planta: "#4d7c0f", plantaLuz: "#6fa81e", madura: "#a3e635", estrutura: "riacho", montanhaAlta: false },
+      7: { nome: "Arroz", soloTop: "#335e63", soloBot: "#1b363b", sulco: "#162b2f", monta1: "#485559", monta2: "#303b3e", planta: "#258c4b", plantaLuz: "#38b566", madura: "#86efac", estrutura: "terraco", montanhaAlta: true },
+      8: { nome: "Soja", soloTop: "#4c6b34", soloBot: "#293d1c", sulco: "#332216", monta1: "#595247", monta2: "#3f3931", planta: "#1f6e3a", plantaLuz: "#329955", madura: "#d97706", estrutura: "galpao", montanhaAlta: false },
+      9: { nome: "Mandioca", soloTop: "#734b2e", soloBot: "#452a19", sulco: "#331d10", monta1: "#5c4230", monta2: "#402d20", planta: "#365314", plantaLuz: "#4e751f", madura: "#b45309", estrutura: "casa", montanhaAlta: true },
     };
 
-    function desenharArvoreGomo(x, y, r) {
+    function desenharNuvemSuave(x, y, s, cor) {
+      const g = ctx.createRadialGradient(x, y, 4 * s, x, y, 44 * s);
+      g.addColorStop(0, cor);
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 48 * s, 16 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 28 * s, y - 6 * s, 32 * s, 14 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - 24 * s, y + 2 * s, 28 * s, 12 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function desenharArvoreRealista(x, y, s, periodo) {
+      // Sombra projetada no chão
       ctx.fillStyle = "rgba(0,0,0,0.28)";
-      ctx.beginPath(); ctx.ellipse(x, y + r * 0.72, r * 0.95, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#5c3b20";
-      ctx.fillRect(x - r * 0.25, y + r * 0.1, r * 0.5, r * 0.65);
-
-      const gomos = 8;
-      for (let i = 0; i < gomos; i++) {
-        const ang = (i / gomos) * Math.PI * 2;
-        const gx = x + Math.cos(ang) * (r * 0.42);
-        const gy = y + Math.sin(ang) * (r * 0.34);
-        ctx.fillStyle = (i % 2 === 0) ? "#1f7a34" : "#2fa347";
-        ctx.beginPath(); ctx.arc(gx, gy, r * 0.52, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#10451c"; ctx.lineWidth = 1.8; ctx.stroke();
-      }
-      ctx.fillStyle = "#48c75e";
-      ctx.beginPath(); ctx.arc(x, y - r * 0.12, r * 0.42, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#10451c"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x + 6 * s, y + 2 * s, 22 * s, 6 * s, 0, 0, Math.PI * 2); ctx.fill();
+      // Tronco com luz lateral
+      ctx.fillStyle = "#3f2614";
+      ctx.fillRect(x - 4 * s, y - 28 * s, 8 * s, 28 * s);
+      ctx.fillStyle = "#5c3a21";
+      ctx.fillRect(x - 4 * s, y - 28 * s, 3 * s, 28 * s);
+      // Copa em 3 camadas sombreadas
+      const sombra = periodo === "noite" ? "#0f1f14" : "#1c3d1e";
+      const meio = periodo === "noite" ? "#162e1c" : "#2c5e2c";
+      const luz = periodo === "noite" ? "#1e3d26" : "#44853e";
+      ctx.fillStyle = sombra;
+      ctx.beginPath(); ctx.arc(x + 4 * s, y - 34 * s, 20 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = meio;
+      ctx.beginPath(); ctx.arc(x - 2 * s, y - 38 * s, 18 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 10 * s, y - 36 * s, 14 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = luz;
+      ctx.beginPath(); ctx.arc(x - 6 * s, y - 44 * s, 12 * s, 0, Math.PI * 2); ctx.fill();
     }
 
-    function desenharCaminhoPedra(x, y, w, h, horizontal) {
-      ctx.fillStyle = "#9aa3a0";
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = "#5a6360"; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
-
-      const pw = 18, ph = 12;
-      for (let py = y + 2; py < y + h - 4; py += ph) {
-        const offset = ((Math.floor((py - y) / ph)) % 2) * (pw / 2);
-        for (let px = x - offset; px < x + w; px += pw) {
-          const rx = Math.max(x + 2, px + 1);
-          const rw = Math.min(x + w - 2, px + pw - 2) - rx;
-          if (rw > 3) {
-            ctx.fillStyle = ((Math.floor(px) + Math.floor(py)) % 3 === 0) ? "#b5bfbc" : "#c5cfcc";
-            ctx.fillRect(rx, py, rw, ph - 3);
-            ctx.strokeStyle = "#7a8582"; ctx.lineWidth = 1; ctx.strokeRect(rx, py, rw, ph - 3);
-          }
-        }
-      }
-    }
-
-    function desenharBarranco(x, y, w, h, dir) {
-      // Borda de terra escura chanfrada estilo Graal Classic
-      ctx.fillStyle = "#6e4c2e";
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = "#4a311c";
-      if (dir === "baixo") ctx.fillRect(x, y + h - 10, w, 10);
-      if (dir === "cima") ctx.fillRect(x, y, w, 10);
-      ctx.strokeStyle = "#2b1b0e"; ctx.lineWidth = 2.5;
-      ctx.strokeRect(x, y, w, h);
-      // Topo de grama verde forte
-      if (dir === "baixo") {
-        ctx.fillStyle = "#43b549";
-        ctx.fillRect(x + 4, y - 2, w - 8, h - 18);
+    function desenharEstrutura(tipo, x, y, periodo) {
+      if (tipo === "moinho") {
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.fillRect(x + 6, y + 48, 72, 8);
+        ctx.fillStyle = "#5c4734";
+        ctx.beginPath(); ctx.moveTo(x + 12, y + 52); ctx.lineTo(x + 26, y - 36); ctx.lineTo(x + 54, y - 36); ctx.lineTo(x + 68, y + 52); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#3a2416";
+        ctx.beginPath(); ctx.arc(x + 40, y - 36, 16, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = "#e6d3b3"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x + 8, y - 66); ctx.lineTo(x + 72, y - 6); ctx.moveTo(x + 72, y - 66); ctx.lineTo(x + 8, y - 6); ctx.stroke();
+      } else if (tipo === "silo") {
+        const sg = ctx.createLinearGradient(x, 0, x + 36, 0);
+        sg.addColorStop(0, "#4b5563"); sg.addColorStop(0.4, "#9ca3af"); sg.addColorStop(1, "#374151");
+        ctx.fillStyle = sg; ctx.fillRect(x, y - 30, 36, 82);
+        ctx.fillStyle = "#6b7280"; ctx.beginPath(); ctx.arc(x + 18, y - 30, 18, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#6e3b1f"; ctx.fillRect(x + 44, y + 8, 56, 44);
+        ctx.fillStyle = "#8a2c14"; ctx.beginPath(); ctx.moveTo(x + 38, y + 8); ctx.lineTo(x + 72, y - 16); ctx.lineTo(x + 106, y + 8); ctx.closePath(); ctx.fill();
+      } else if (tipo === "celeiro" || tipo === "galpao") {
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(x - 6, y + 48, 114, 8);
+        ctx.fillStyle = tipo === "celeiro" ? "#7a1f1b" : "#444c54";
+        ctx.fillRect(x, y, 102, 52);
+        ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(x + 74, y, 28, 52);
+        ctx.fillStyle = "#261f1c";
+        ctx.beginPath(); ctx.moveTo(x - 10, y + 2); ctx.lineTo(x + 51, y - 30); ctx.lineTo(x + 112, y + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#1c1714"; ctx.fillRect(x + 36, y + 18, 30, 34);
+        ctx.strokeStyle = "#d6c3a5"; ctx.lineWidth = 2; ctx.strokeRect(x + 36, y + 18, 30, 34);
       } else {
-        ctx.fillStyle = "#43b549";
-        ctx.fillRect(x + 4, y + 18, w - 8, h - 18);
-      }
-    }
+        // Casa com varanda, chaminé e fumaça suave
+        ctx.fillStyle = "rgba(245, 235, 220, 0.16)";
+        ctx.beginPath(); ctx.arc(x + 72, y - 42, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 84, y - 56, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 98, y - 70, 14, 0, Math.PI * 2); ctx.fill();
 
-    function desenharCasaGraal(x, y, w, h, corTelhado, periodo) {
-      // Sombra
-      ctx.fillStyle = "rgba(0,0,0,0.32)";
-      ctx.fillRect(x - 4, y + h - 4, w + 10, 12);
-
-      // Frente de madeira com toras verticais
-      const frenteY = y + h * 0.56;
-      const frenteH = h * 0.44;
-      ctx.fillStyle = "#8c6239";
-      ctx.fillRect(x + 4, frenteY, w - 8, frenteH);
-      ctx.strokeStyle = "#3b2313"; ctx.lineWidth = 1.5;
-      for (let tx = x + 12; tx < x + w - 10; tx += 10) {
-        ctx.beginPath(); ctx.moveTo(tx, frenteY); ctx.lineTo(tx, frenteY + frenteH); ctx.stroke();
-      }
-      ctx.strokeStyle = "#261409"; ctx.lineWidth = 2; ctx.strokeRect(x + 4, frenteY, w - 8, frenteH);
-
-      // Porta central
-      const px = x + w / 2 - 12;
-      ctx.fillStyle = "#4a2c16";
-      ctx.fillRect(px, frenteY + 8, 24, frenteH - 8);
-      ctx.strokeRect(px, frenteY + 8, 24, frenteH - 8);
-      ctx.fillStyle = "#eab308"; ctx.fillRect(px + 18, frenteY + 20, 3, 3);
-
-      // Janelas (acesas à noite)
-      const janCor = periodo === "noite" ? "#fde047" : "#bae6fd";
-      ctx.fillStyle = janCor;
-      ctx.fillRect(x + 14, frenteY + 10, 18, 14);
-      ctx.fillRect(x + w - 32, frenteY + 10, 18, 14);
-      ctx.strokeRect(x + 14, frenteY + 10, 18, 14);
-      ctx.strokeRect(x + w - 32, frenteY + 10, 18, 14);
-
-      // Telhado retangular visto de cima com borda escura
-      ctx.fillStyle = corTelhado;
-      ctx.fillRect(x, y, w, h * 0.6);
-      ctx.strokeStyle = "#2e120e"; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h * 0.6);
-      // Parte plana clara no meio (igual aos telhados da referência)
-      ctx.fillStyle = "rgba(255,255,255,0.16)";
-      ctx.fillRect(x + 12, y + 10, w - 24, h * 0.6 - 20);
-      ctx.strokeStyle = "rgba(0,0,0,0.22)"; ctx.lineWidth = 1.5;
-      ctx.strokeRect(x + 12, y + 10, w - 24, h * 0.6 - 20);
-
-      // Duas chaminés quadradas no telhado
-      ctx.fillStyle = "#6e4c2e";
-      ctx.fillRect(x + 18, y + 14, 12, 12);
-      ctx.fillRect(x + w - 30, y + 14, 12, 12);
-      ctx.strokeStyle = "#2e1a0c"; ctx.strokeRect(x + 18, y + 14, 12, 12); ctx.strokeRect(x + w - 30, y + 14, 12, 12);
-    }
-
-    function desenharPlantaGraal(tipo, cx, cy, progresso) {
-      const fase = progresso <= 0 ? 0 : progresso < 35 ? 1 : progresso < 80 ? 2 : 3;
-      if (fase === 0) return;
-
-      if (fase === 1) {
-        ctx.fillStyle = "#4ade80";
-        ctx.beginPath(); ctx.ellipse(cx - 3, cy, 4, 2.5, -0.4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx + 3, cy, 4, 2.5, 0.4, 0, Math.PI * 2); ctx.fill();
-        return;
-      }
-
-      if (tipo === "arroz") {
-        ctx.fillStyle = fase === 3 ? "#a3e635" : "#22c55e";
-        for (let i = -2; i <= 2; i++) ctx.fillRect(cx + i * 3 - 1, cy - (fase === 3 ? 12 : 8), 2, fase === 3 ? 12 : 8);
-        return;
-      }
-      if (tipo === "trigo") {
-        ctx.fillStyle = fase === 3 ? "#facc15" : "#84cc16";
-        for (let i = -2; i <= 2; i++) ctx.fillRect(cx + i * 3 - 1, cy - 11, 2.5, 11);
-        return;
-      }
-
-      ctx.fillStyle = "rgba(0,0,0,0.22)";
-      ctx.beginPath(); ctx.ellipse(cx, cy + 4, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = tipo === "cana" ? "#4d7c0f" : "#1b6e2e";
-      ctx.beginPath(); ctx.arc(cx, cy - 2, fase === 3 ? 9 : 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = tipo === "cana" ? "#65a30d" : "#2ea648";
-      ctx.beginPath(); ctx.arc(cx - 2, cy - 4, fase === 3 ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
-
-      if (fase === 3) {
-        if (tipo === "cafe") {
-          ctx.fillStyle = "#dc2626";
-          ctx.beginPath(); ctx.arc(cx - 3, cy - 3, 2, 0, Math.PI * 2); ctx.arc(cx + 3, cy - 1, 2, 0, Math.PI * 2); ctx.arc(cx, cy - 6, 2, 0, Math.PI * 2); ctx.fill();
-        } else if (tipo === "algodao") {
-          ctx.fillStyle = "#f8fafc";
-          ctx.beginPath(); ctx.arc(cx - 3, cy - 3, 3.5, 0, Math.PI * 2); ctx.arc(cx + 3, cy - 2, 3.5, 0, Math.PI * 2); ctx.arc(cx, cy - 7, 3, 0, Math.PI * 2); ctx.fill();
-        } else if (tipo === "milho") {
-          ctx.fillStyle = "#facc15"; ctx.fillRect(cx - 2, cy - 13, 4, 10);
-        } else if (tipo === "feijao" || tipo === "soja") {
-          ctx.fillStyle = "#d97706"; ctx.fillRect(cx - 4, cy - 4, 3, 2); ctx.fillRect(cx + 1, cy - 2, 3, 2);
+        ctx.fillStyle = "rgba(0,0,0,0.32)"; ctx.fillRect(x - 10, y + 48, 112, 9);
+        ctx.fillStyle = periodo === "noite" ? "#3b2517" : "#784224";
+        ctx.fillRect(x, y, 90, 50);
+        ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x + 64, y, 26, 50);
+        ctx.fillStyle = "#4d382a"; ctx.fillRect(x + 64, y - 32, 12, 24);
+        ctx.fillStyle = periodo === "noite" ? "#451a03" : "#8c2f14";
+        ctx.beginPath(); ctx.moveTo(x - 12, y + 2); ctx.lineTo(x + 45, y - 34); ctx.lineTo(x + 102, y + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#2b160b"; ctx.fillRect(x + 14, y + 22, 16, 28);
+        ctx.fillStyle = periodo === "noite" ? "#fde047" : "#fed7aa"; ctx.fillRect(x + 44, y + 16, 16, 14);
+        if (periodo === "noite") {
+          const jg = ctx.createRadialGradient(x + 52, y + 23, 2, x + 52, y + 23, 40);
+          jg.addColorStop(0, "rgba(253, 224, 71, 0.45)");
+          jg.addColorStop(1, "rgba(253, 224, 71, 0)");
+          ctx.fillStyle = jg; ctx.fillRect(x + 12, y - 17, 80, 80);
         }
-      }
-    }
-
-    function desenharCanteiroGraal(x, y, w, h, tema, progresso) {
-      // Borda de madeira igual aos canteiros da vila
-      ctx.fillStyle = "#7a5230";
-      ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
-      ctx.strokeStyle = "#2b1a0c"; ctx.lineWidth = 2; ctx.strokeRect(x - 4, y - 4, w + 8, h + 8);
-      ctx.fillStyle = tema.terra;
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = tema.solo;
-      for (let ry = y + 10; ry < y + h - 4; ry += 22) ctx.fillRect(x + 6, ry, w - 12, 8);
-      for (let py = y + 14; py < y + h - 8; py += 22) {
-        for (let px = x + 18; px < x + w - 12; px += 26) desenharPlantaGraal(tema.tipo, px, py, progresso);
       }
     }
 
     function desenharCena(fazendaId, periodo, progresso) {
       const tema = TEMAS[fazendaId] || TEMAS[1];
       const w = canvas.width, h = canvas.height;
+      const horizonte = 242;
 
-      // 1. Grama verde forte estilo Graal Online Classic (com tufinhos)
-      ctx.fillStyle = "#47c14d";
-      ctx.fillRect(0, 0, w, h);
-      for (let ty = 0; ty < h; ty += 32) {
-        for (let tx = 0; tx < w; tx += 32) {
-          if ((tx / 32 + ty / 32) % 2 === 0) {
-            ctx.fillStyle = "#3eb344";
-            ctx.fillRect(tx, ty, 32, 32);
-          }
+      // 1. Céu em gradiente suave
+      const grad = ctx.createLinearGradient(0, 0, 0, horizonte);
+      if (periodo === "manha") {
+        grad.addColorStop(0, "#1d3557");
+        grad.addColorStop(0.5, "#c97a2c");
+        grad.addColorStop(1, "#f7d794");
+      } else if (periodo === "tarde") {
+        grad.addColorStop(0, "#5c2110");
+        grad.addColorStop(0.48, "#c24e1f");
+        grad.addColorStop(1, "#f6b26b");
+      } else {
+        grad.addColorStop(0, "#06060c");
+        grad.addColorStop(0.6, "#141326");
+        grad.addColorStop(1, "#2b1d17");
+      }
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, horizonte);
+
+      // 2. Sol com halo volumétrico ou Lua + estrelas
+      if (periodo === "noite") {
+        ctx.fillStyle = "rgba(254, 243, 199, 0.9)";
+        for (let i = 0; i < 65; i++) {
+          const sx = (i * 113) % w, sy = (i * 59) % (horizonte - 45);
+          ctx.fillRect(sx, sy, (i % 4 === 0 ? 2.2 : 1.3), (i % 4 === 0 ? 2.2 : 1.3));
+        }
+        const lg = ctx.createRadialGradient(775, 74, 8, 775, 74, 85);
+        lg.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+        lg.addColorStop(0.35, "rgba(203, 213, 225, 0.25)");
+        lg.addColorStop(1, "rgba(203, 213, 225, 0)");
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(775, 74, 85, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(775, 74, 22, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const sunX = periodo === "manha" ? 235 : 735;
+        const sunY = periodo === "manha" ? 102 : 112;
+        const halo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 150);
+        halo.addColorStop(0, "rgba(255, 248, 200, 0.98)");
+        halo.addColorStop(0.25, "rgba(245, 158, 11, 0.45)");
+        halo.addColorStop(1, "rgba(245, 158, 11, 0)");
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sunX, sunY, 150, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff6c2"; ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 3. Nuvens atmosféricas
+      const corNuvem = periodo === "noite" ? "rgba(180,190,220,0.08)" : "rgba(255,245,230,0.22)";
+      desenharNuvemSuave(160, 72, 1.3, corNuvem);
+      desenharNuvemSuave(480, 56, 1.6, corNuvem);
+      desenharNuvemSuave(820, 92, 1.1, corNuvem);
+
+      // 4. Montanhas em 3 planos com neblina atmosférica
+      const pico1 = tema.montanhaAlta ? 92 : 158;
+      const pico2 = tema.montanhaAlta ? 76 : 148;
+      ctx.fillStyle = periodo === "noite" ? "#191522" : tema.monta1;
+      ctx.beginPath(); ctx.moveTo(0, horizonte);
+      ctx.quadraticCurveTo(170, pico1, 380, 198);
+      ctx.quadraticCurveTo(640, pico2, w, 202);
+      ctx.lineTo(w, horizonte); ctx.closePath(); ctx.fill();
+
+      // Neblina entre os planos
+      const fog = ctx.createLinearGradient(0, horizonte - 85, 0, horizonte);
+      fog.addColorStop(0, "rgba(255,235,205,0)");
+      fog.addColorStop(1, periodo === "noite" ? "rgba(20,18,30,0.55)" : "rgba(255,215,170,0.28)");
+      ctx.fillStyle = fog; ctx.fillRect(0, horizonte - 85, w, 85);
+
+      ctx.fillStyle = periodo === "noite" ? "#110f17" : tema.monta2;
+      ctx.beginPath(); ctx.moveTo(0, horizonte);
+      ctx.quadraticCurveTo(260, 168, 530, 212);
+      ctx.quadraticCurveTo(780, 152, w, 224);
+      ctx.lineTo(w, horizonte); ctx.closePath(); ctx.fill();
+
+      // 5. Terreno / Campo em gradiente de profundidade
+      const campoGrad = ctx.createLinearGradient(0, horizonte, 0, h);
+      campoGrad.addColorStop(0, periodo === "noite" ? "#111f15" : tema.soloTop);
+      campoGrad.addColorStop(1, periodo === "noite" ? "#0a120c" : tema.soloBot);
+      ctx.fillStyle = campoGrad; ctx.fillRect(0, horizonte, w, h - horizonte);
+
+      // 6. Estrada de terra com sulcos e perspectiva (ou riacho na cana-de-açúcar)
+      if (tema.estrutura === "riacho") {
+        const rg = ctx.createLinearGradient(w / 2 - 90, 0, w / 2 + 90, 0);
+        rg.addColorStop(0, "#1e3a5f"); rg.addColorStop(0.5, "#3b82f6"); rg.addColorStop(1, "#1e3a5f");
+        ctx.fillStyle = rg;
+      } else {
+        ctx.fillStyle = periodo === "noite" ? "#2e1d13" : "#784421";
+      }
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 18, horizonte); ctx.lineTo(w / 2 + 18, horizonte);
+      ctx.lineTo(w / 2 + 132, h); ctx.lineTo(w / 2 - 132, h);
+      ctx.closePath(); ctx.fill();
+
+      if (tema.estrutura !== "riacho") {
+        ctx.strokeStyle = "rgba(0,0,0,0.22)"; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 8, horizonte); ctx.lineTo(w / 2 - 64, h);
+        ctx.moveTo(w / 2 + 8, horizonte); ctx.lineTo(w / 2 + 64, h);
+        ctx.stroke();
+      }
+
+      // 7. Cerca de madeira no horizonte
+      ctx.strokeStyle = "#3b2313"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonte - 6); ctx.lineTo(w / 2 - 22, horizonte - 6);
+      ctx.moveTo(w / 2 + 22, horizonte - 6); ctx.lineTo(w, horizonte - 6);
+      ctx.stroke();
+      for (let fx = 10; fx < w; fx += 30) {
+        if (Math.abs(fx - w / 2) > 26) {
+          ctx.fillStyle = "#4d2f1a";
+          ctx.fillRect(fx, horizonte - 14, 3, 16);
         }
       }
-      ctx.fillStyle = "#2d8f32";
-      for (let i = 0; i < 80; i++) {
-        const gx = (i * 89) % w, gy = (i * 61) % h;
-        ctx.fillRect(gx, gy, 3, 2);
-        ctx.fillRect(gx + 4, gy + 2, 2, 3);
-      }
 
-      // 2. Barrancos de terra em cima à direita e embaixo
-      desenharBarranco(640, -10, 340, 125, "baixo");
-      // Escadinha no barranco
-      ctx.fillStyle = "#c9b393";
-      for (let sy = 95; sy < 118; sy += 6) ctx.fillRect(790, sy, 36, 4);
-      desenharBarranco(-10, 365, w + 20, 90, "cima");
+      // 8. Estrutura e árvores realistas
+      desenharEstrutura(tema.estrutura, 108, horizonte - 48, periodo);
+      desenharArvoreRealista(64, horizonte - 2, 1.05, periodo);
+      desenharArvoreRealista(248, horizonte - 2, 0.85, periodo);
+      desenharArvoreRealista(765, horizonte - 2, 1.1, periodo);
+      desenharArvoreRealista(882, horizonte, 0.92, periodo);
 
-      // 3. Caminhos de paralelepípedo em cruz + bloquinho verde no centro
-      desenharCaminhoPedra(w / 2 - 28, 0, 56, h, false);
-      desenharCaminhoPedra(0, 198, w, 46, true);
-      ctx.fillStyle = "#389c45";
-      ctx.fillRect(w / 2 - 14, 207, 28, 28);
-      ctx.strokeStyle = "#1d5e25"; ctx.lineWidth = 2; ctx.strokeRect(w / 2 - 14, 207, 28, 28);
+      // 9. Fileiras de plantação em perspectiva com sombra e luz
+      const linhas = 7;
+      for (let r = 0; r < linhas; r++) {
+        const t = r / (linhas - 1);
+        const y = horizonte + 22 + t * 162;
+        const tam = 5 + t * 14;
+        const altura = Math.max(4, Math.round((progresso / 100) * (12 + t * 15)) + 4);
+        const corBase = progresso >= 85 ? tema.madura : (periodo === "noite" ? "#163820" : tema.planta);
+        const corLuz = progresso >= 85 ? tema.madura : (periodo === "noite" ? "#1f4d2d" : tema.plantaLuz);
 
-      // 4. Árvores gordinhas em gomos (igual à referência)
-      desenharArvoreGomo(75, 62, 30);
-      desenharArvoreGomo(130, 48, 28);
-      desenharArvoreGomo(180, 68, 26);
-      desenharArvoreGomo(860, 42, 28);
-      desenharArvoreGomo(910, 68, 26);
+        // Sulco de terra arada (ou água no arroz)
+        ctx.fillStyle = tema.estrutura === "terraco" ? "rgba(56, 189, 248, 0.25)" : tema.sulco;
+        ctx.fillRect(16, y, w / 2 - 58 - t * 94, 4 + t * 3);
+        ctx.fillRect(w / 2 + 42 + t * 94, y, w / 2 - 58 - t * 94, 4 + t * 3);
 
-      // 5. Casas estilo Graal Classic (frente de toras, telhado reto, 2 chaminés)
-      desenharCasaGraal(250, 46, 152, 112, tema.telhado, periodo);
-      desenharCasaGraal(532, 46, 126, 98, tema.telhado, periodo);
-
-      // 6. Canteiros de terra com plantações
-      desenharCanteiroGraal(44, 264, 384, 86, tema, progresso);
-      desenharCanteiroGraal(532, 264, 384, 86, tema, progresso);
-
-      // 7. Iluminação de acordo com a hora do servidor
-      if (periodo === "tarde") {
-        ctx.fillStyle = "rgba(234, 88, 12, 0.14)";
-        ctx.fillRect(0, 0, w, h);
-      } else if (periodo === "noite") {
-        ctx.fillStyle = "rgba(8, 12, 28, 0.52)";
-        ctx.fillRect(0, 0, w, h);
+        for (let c = 0; c < 10; c++) {
+          const esp = 32 + t * 13;
+          const xL = 30 + c * esp;
+          const xR = w - 30 - c * esp - tam;
+          if (xL < w / 2 - 44 - t * 92) {
+            ctx.fillStyle = "rgba(0,0,0,0.28)";
+            ctx.beginPath(); ctx.ellipse(xL + tam / 2 + 2, y + 1, tam * 0.55, 2 + t * 2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = corBase;
+            ctx.beginPath(); ctx.ellipse(xL + tam / 2, y - altura / 2, tam / 2, altura / 2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = corLuz;
+            ctx.beginPath(); ctx.ellipse(xL + tam / 2 - 1, y - altura * 0.65, tam * 0.35, altura * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          if (xR > w / 2 + 44 + t * 92) {
+            ctx.fillStyle = "rgba(0,0,0,0.28)";
+            ctx.beginPath(); ctx.ellipse(xR + tam / 2 + 2, y + 1, tam * 0.55, 2 + t * 2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = corBase;
+            ctx.beginPath(); ctx.ellipse(xR + tam / 2, y - altura / 2, tam / 2, altura / 2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = corLuz;
+            ctx.beginPath(); ctx.ellipse(xR + tam / 2 - 1, y - altura * 0.65, tam * 0.35, altura * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
       }
     }
 

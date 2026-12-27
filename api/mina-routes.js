@@ -72,13 +72,15 @@ module.exports = function criarRotasMina(db) {
 
   function ehDisponivel(owner) {
     if (owner === null || owner === undefined) return true;
-    return DONOS_DISPONIVEIS.has(String(owner).trim().toLowerCase());
+    const norm = String(owner).trim().toLowerCase();
+    if (DONOS_DISPONIVEIS.has(norm)) return true;
+    return norm.includes("tesouro") || norm.includes("dispon");
   }
 
   async function obterMinaReal(minaIdx) {
     try {
       const r = await db.execute({
-        sql: "SELECT * FROM properties WHERE LOWER(category) IN ('extrativismo', 'mina') ORDER BY id ASC",
+        sql: "SELECT * FROM properties WHERE LOWER(category) = 'lote' ORDER BY id ASC",
         args: [],
       });
       const idx = Math.max(0, Number(minaIdx) - 1);
@@ -139,7 +141,7 @@ module.exports = function criarRotasMina(db) {
         ok: true,
         saldo: Number(user.balance || 0),
         mina_id: minaId,
-        propriedade: prop ? { id: prop.id, nome: prop.name || prop.title || ("Mina #" + minaId), preco: Number(prop.price || 0), owner: prop.owner, disponivel, e_dono: eDono } : null,
+        propriedade: prop ? { id: prop.id, nome: prop.name || prop.title || ("Mina #" + minaId), preco: Number(prop.price_or_rent || 0), owner: prop.owner, disponivel, e_dono: eDono } : null,
         carrinhos,
         picareta_nivel: Number(row.picareta_nivel || 1),
         dias_expedicao: TEMPOS_DIAS[carrinhos] || 7,
@@ -308,7 +310,7 @@ module.exports = function criarRotasMina(db) {
       if (!prop) return res.status(404).json({ erro: 'Propriedade de extrativismo não encontrada no banco.' });
       if (!ehDisponivel(prop.owner)) return res.status(400).json({ erro: 'Esta mina já pertence a outro jogador.' });
 
-      const preco = Number(prop.price || 0);
+      const preco = Number(prop.price_or_rent || 0);
       const d = await db.execute({
         sql: 'UPDATE users SET balance = ROUND(balance - ?, 2) WHERE id = ? AND balance >= ?',
         args: [preco, user.id, preco],

@@ -1524,6 +1524,7 @@ app.put('/api/admin/transactions/:id', authMiddleware, adminMiddleware, async (r
 
 app.use(express.static(require("path").join(__dirname, "../public")));
 app.use("/api/fazenda", require("./fazenda-routes")(db));
+app.use("/api/mina", require("./mina-routes")(db));
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });

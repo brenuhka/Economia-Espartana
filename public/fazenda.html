@@ -136,6 +136,73 @@
       .actions { flex-direction: column; }
       .actions select, .actions button { width: 100%; }
     }
+
+    /* Dock flutuante no Desktop */
+    @media (min-width: 641px) {
+      body { padding-bottom: 110px; }
+      .actions {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 40;
+        background: rgba(18, 15, 11, 0.88);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 14px;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+        width: max-content;
+        max-width: 94vw;
+        margin: 0;
+      }
+    }
+
+    /* Painel fixo no Celular */
+    @media (max-width: 640px) {
+      body { padding-bottom: 170px; }
+      .actions {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        background: rgba(15, 12, 9, 0.96);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border);
+        padding: 10px 12px 14px;
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        box-shadow: 0 -8px 24px rgba(0,0,0,0.55);
+      }
+      .actions select {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+      .actions button {
+        width: 100%;
+        padding: 10px 8px;
+        font-size: 11px;
+      }
+    }
+
+    /* Caixa de orçamento na loja */
+    .orcamento-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .orcamento-box .risco {
+      color: #f87171;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -202,6 +269,7 @@
       <h3>Loja Agricultora</h3>
       <label style="color:var(--muted);font-size:12px;">Quantidade de sementes:</label><br />
       <input type="number" id="qtdSementes" value="100" min="1" style="width:100%;margin:8px 0 12px;" />
+      <div id="orcamentoLoja" class="orcamento-box"></div>
       <div id="listaLoja"></div>
       <div style="margin-top:18px;display:flex;gap:10px;justify-content:flex-end;">
         <button onclick="fecharLoja()">Fechar</button>
@@ -519,7 +587,9 @@
         document.getElementById('statusSafra').textContent = 'Sem plantação ativa';
       }
       document.getElementById('barraProg').style.width = `${prog}%`;
+      window.__estadoAtual = data;
       desenharCena(fazendaId, data.servidor.periodo, prog);
+      if (typeof atualizarOrcamentoLoja === "function") atualizarOrcamentoLoja();
 
       const prop = data.propriedade;
       const lockTitle = document.querySelector(".lock-overlay h2");
@@ -593,6 +663,38 @@
 
     carregarEstado();
     setInterval(carregarEstado, 60000);
+
+    function atualizarOrcamentoLoja() {
+      const box = document.getElementById("orcamentoLoja");
+      const inputQtd = document.getElementById("qtdSementes");
+      const selCultura = document.getElementById("culturaLoja") || document.getElementById("selectFazenda");
+      if (!box || !inputQtd || !window.__estadoAtual) return;
+
+      const c = window.__estadoAtual.cultura;
+      const qtd = Math.max(1, Math.floor(Number(inputQtd.value || 1)));
+      const custo = (qtd * Number(c.semente || 0)).toFixed(2);
+      const retorno = (qtd * Number(c.venda || 0)).toFixed(2);
+
+      // Esconde outras opções se houver select de cultura na loja
+      const lojaSel = document.getElementById("culturaLoja");
+      if (lojaSel) {
+        Array.from(lojaSel.options).forEach(opt => {
+          opt.hidden = Number(opt.value) !== Number(c.id);
+        });
+        lojaSel.value = String(c.id);
+      }
+
+      box.innerHTML = `
+        <div><strong>Semente:</strong> ${c.nome} (${Number(c.semente).toFixed(2)} Dρ/un)</div>
+        <div><strong>Custo total:</strong> <span style="color:#facc15">${custo} Dρ</span></div>
+        <div><strong>Retorno estimado (sem agrotóxico):</strong> <span style="color:#4ade80">${retorno} Dρ</span></div>
+        <div><strong>Chance de perda por praga:</strong> <span class="risco">5% fixos</span></div>
+      `;
+    }
+
+    document.addEventListener("input", (e) => {
+      if (e.target && e.target.id === "qtdSementes") atualizarOrcamentoLoja();
+    });
   </script>
 </body>
 </html>

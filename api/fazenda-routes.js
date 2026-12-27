@@ -230,6 +230,14 @@ module.exports = function criarRotasFazenda(db) {
         return res.status(403).json({ erro: 'Você não é o dono desta fazenda.' });
       }
 
+      const existente = await db.execute({
+        sql: "SELECT quantidade FROM fazendas_web WHERE user_id = ? AND fazenda_id = ?",
+        args: [String(user.id), fId],
+      });
+      if (existente.rows[0] && Number(existente.rows[0].quantidade) > 0) {
+        return res.status(400).json({ erro: "Já existe uma safra ativa nesta fazenda. Aguarde e colha antes de plantar novamente." });
+      }
+
       const qtd = Math.max(1, Math.floor(Number(req.body.quantidade || 100)));
       const cultura = CULTURAS[fId] || CULTURAS[1];
       const custo = +(qtd * cultura.semente).toFixed(2);

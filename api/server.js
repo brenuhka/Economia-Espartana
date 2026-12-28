@@ -1526,6 +1526,9 @@ app.use(express.static(require("path").join(__dirname, "../public")));
 app.use("/api/fazenda", require("./fazenda-routes")(db));
 app.use("/api/mina", require("./mina-routes")(db));
 app.use("/api/inbox", require("./inbox-routes")(db));
+const pushModulo = require("./push-routes")(db);
+app.locals.push = pushModulo;
+app.use("/api/push", pushModulo.router);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });

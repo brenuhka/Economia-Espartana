@@ -290,6 +290,26 @@
       color: #f87171;
       font-weight: 600;
     }
+  
+    .confirm-backdrop {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(8, 6, 4, 0.82); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .confirm-backdrop.aberto { display: flex; }
+    .confirm-modal {
+      width: 100%; max-width: 360px;
+      background: #17120c; border: 1px solid rgba(214, 162, 76, 0.45);
+      border-radius: 12px; padding: 18px; text-align: center;
+      color: #f3e6cc; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .confirm-modal h3 {
+      margin: 0 0 8px; font-family: "Cinzel", serif; font-size: 16px;
+      color: #f0cf85; letter-spacing: 1.5px; text-transform: uppercase;
+    }
+    .confirm-modal p { margin: 0 0 16px; font-size: 13px; color: #d9c7a7; line-height: 1.45; }
+    .confirm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
   </style>
 </head>
 <body>
@@ -367,6 +387,48 @@
   </div>
 
   <script>
+
+    let _confirmResolve = null;
+    function pedirConfirmacao(titulo, texto) {
+      document.getElementById("confirmTitulo").textContent = titulo;
+      document.getElementById("confirmTexto").textContent = texto;
+      document.getElementById("confirmBackdrop").classList.add("aberto");
+      return new Promise(resolve => { _confirmResolve = resolve; });
+    }
+    
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = async function(url, opts) {
+      const u = String(url || "");
+      const m = opts && opts.method ? String(opts.method).toUpperCase() : "GET";
+      if (m === "POST" && u.includes("/api/fazenda/")) {
+        let titulo = null, texto = null;
+        if (u.includes("/adubar") || u.includes("/adubo")) {
+          titulo = "Confirmar Adubação";
+          texto = "Deseja aplicar adubo nesta plantação? (Custo: 0.50 Dρ por muda/unidade conforme seu lote)";
+        } else if (u.includes("/agrotoxico") || u.includes("/praga")) {
+          titulo = "Confirmar Agrotóxico";
+          texto = "Deseja aplicar agrotóxico para proteger a safra? (Custo: 1.00 Dρ por muda/unidade)";
+        } else if (u.includes("/comprar-fazenda")) {
+          titulo = "Adquirir Fazenda";
+          texto = "Confirmar a compra desta propriedade agrícola com o seu saldo disponível?";
+        }
+        if (titulo) {
+          const ok = await pedirConfirmacao(titulo, texto);
+          if (!ok) {
+            return new Response(JSON.stringify({ ok: false, cancelado: true, mensagem: "Ação cancelada." }), {
+              status: 200, headers: { "Content-Type": "application/json" }
+            });
+          }
+        }
+      }
+      return _origFetch(url, opts);
+    };
+
+    function fecharConfirm(ok) {
+      document.getElementById("confirmBackdrop").classList.remove("aberto");
+      if (_confirmResolve) { _confirmResolve(ok); _confirmResolve = null; }
+    }
+
     const canvas = document.getElementById('scene');
     const ctx = canvas.getContext('2d');
     let estadoAtual = null;
@@ -807,5 +869,17 @@
       }
     })();
   </script>
+
+  <div class="confirm-backdrop" id="confirmBackdrop">
+    <div class="confirm-modal">
+      <h3 id="confirmTitulo">Confirmar Ação</h3>
+      <p id="confirmTexto">Deseja continuar?</p>
+      <div class="confirm-btns">
+        <button type="button" class="btn-sec" onclick="fecharConfirm(false)">Cancelar</button>
+        <button type="button" class="btn-gold" onclick="fecharConfirm(true)">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

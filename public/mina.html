@@ -128,6 +128,26 @@
     .dock-btn:active { background: rgba(214, 162, 76, 0.14); }
     .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .dock-btn svg { width: 19px; height: 19px; }
+  
+    .confirm-backdrop {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(8, 6, 4, 0.82); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .confirm-backdrop.aberto { display: flex; }
+    .confirm-modal {
+      width: 100%; max-width: 360px;
+      background: #17120c; border: 1px solid rgba(214, 162, 76, 0.45);
+      border-radius: 12px; padding: 18px; text-align: center;
+      color: #f3e6cc; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .confirm-modal h3 {
+      margin: 0 0 8px; font-family: "Cinzel", serif; font-size: 16px;
+      color: #f0cf85; letter-spacing: 1.5px; text-transform: uppercase;
+    }
+    .confirm-modal p { margin: 0 0 16px; font-size: 13px; color: #d9c7a7; line-height: 1.45; }
+    .confirm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
   </style>
 </head>
 <body>
@@ -217,6 +237,20 @@
     const PRECO_CARRINHO = { 2: 80, 3: 180, 4: 350 };
     const PRECO_PICARETA = { 2: 120, 3: 300 };
 
+
+    let _confirmResolve = null;
+    let _ultimoEstadoMina = null;
+    function pedirConfirmacao(titulo, texto) {
+      document.getElementById("confirmTitulo").textContent = titulo;
+      document.getElementById("confirmTexto").textContent = texto;
+      document.getElementById("confirmBackdrop").classList.add("aberto");
+      return new Promise(resolve => { _confirmResolve = resolve; });
+    }
+    function fecharConfirm(ok) {
+      document.getElementById("confirmBackdrop").classList.remove("aberto");
+      if (_confirmResolve) { _confirmResolve(ok); _confirmResolve = null; }
+    }
+
     function getHeaders() {
       const token = localStorage.getItem('tme_token') || localStorage.getItem('token') || '';
       return { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
@@ -269,6 +303,7 @@
         }
 
         document.getElementById('txtSaldo').textContent = Number(data.saldo || 0).toFixed(2);
+        _ultimoEstadoMina = data;
         const prop = data.propriedade;
 
         if (!prop || !prop.e_dono) {
@@ -332,11 +367,22 @@
       setLog(data.mensagem || data.erro || 'Operação concluída.');
       if (data.ok) await carregarEstado();
     }
-    function comprarMina() { acaoPost('comprar-mina'); }
+    async function comprarMina() {
+      const preco = _ultimoEstadoMina && _ultimoEstadoMina.propriedade ? Number(_ultimoEstadoMina.propriedade.preco || 0).toFixed(2) : "0.00";
+      if (await pedirConfirmacao("Adquirir Mina", `Confirmar compra desta propriedade por ${preco} Dρ?`)) acaoPost("comprar-mina");
+    }
     function iniciarExpedicao() { acaoPost('iniciar'); }
     function descarregar() { acaoPost('descarregar'); }
-    function comprarCarrinho() { acaoPost('comprar-carrinho'); }
-    function melhorarPicareta() { acaoPost('melhorar-picareta'); }
+    async function comprarCarrinho() {
+      const prox = (_ultimoEstadoMina ? _ultimoEstadoMina.carrinhos : 1) + 1;
+      const preco = PRECO_CARRINHO[prox] || 0;
+      if (await pedirConfirmacao("Comprar Carrinho", `Confirmar compra do Carrinho #${prox} por ${preco.toFixed(2)} Dρ?`)) acaoPost("comprar-carrinho");
+    }
+    async function melhorarPicareta() {
+      const prox = (_ultimoEstadoMina ? _ultimoEstadoMina.picareta_nivel : 1) + 1;
+      const preco = PRECO_PICARETA[prox] || 0;
+      if (await pedirConfirmacao("Melhorar Picareta", `Confirmar melhoria para Picareta Nível ${prox} por ${preco.toFixed(2)} Dρ?`)) acaoPost("melhorar-picareta");
+    }
 
     function paletaCeu() {
       if (periodo === 'manha') return { top: '#2c4c6b', mid: '#8fa7b8', bot: '#f2c18d', mont: '#3d342d', luzLanterna: 0.32 };
@@ -468,5 +514,17 @@
     }
     loop();
   </script>
+
+  <div class="confirm-backdrop" id="confirmBackdrop">
+    <div class="confirm-modal">
+      <h3 id="confirmTitulo">Confirmar Ação</h3>
+      <p id="confirmTexto">Deseja continuar?</p>
+      <div class="confirm-btns">
+        <button type="button" class="btn-sec" onclick="fecharConfirm(false)">Cancelar</button>
+        <button type="button" class="btn-gold" onclick="fecharConfirm(true)">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

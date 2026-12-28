@@ -1003,6 +1003,15 @@ app.get('/api/transactions', authMiddleware, async (req, res) => {
         protocolo: `AS-${row.id}`,
       })),
     });
+    if (app.locals.push && typeof req.body?.to === "string" || typeof req.body?.receiver === "string") {
+      const dest = req.body.receiver || req.body.to;
+      const val = Number(req.body.amount || 0).toFixed(2);
+      app.locals.push.enviarPushUsuario(dest, {
+        title: "Transferência Recebida",
+        body: `Você recebeu ${val} Dρ de ${req.user?.username || "alguém"}.`,
+        url: "/menu.html"
+      }).catch(() => {});
+    }
   } catch (err) {
     console.error('[GET /api/transactions]', err);
     return res.status(500).json({ error: 'Erro ao consultar histórico.' });
@@ -1413,6 +1422,14 @@ app.post('/api/admin/news', authMiddleware, adminMiddleware, async (req, res) =>
       'INSERT INTO news (title, summary, content, image_url, author) VALUES (?, ?, ?, ?, ?)',
       [title, summary, content, imageUrl, req.user.username]
     );
+    if (app.locals.push) {
+      const titulo = req.body?.title || "Nova notícia publicada!";
+      app.locals.push.enviarPushTodos({
+        title: "Nova Notícia no Império",
+        body: titulo,
+        url: "/menu.html"
+      }).catch(() => {});
+    }
     const article = await queryOne(
       'SELECT id, title, summary, content, image_url, author, created_at FROM news WHERE id = ?',
       [Number(info.lastInsertRowid)]

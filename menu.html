@@ -16,7 +16,7 @@
   <div class="inbox-backdrop" id="inboxBackdrop" onclick="if(event.target===this) fecharInbox()">
     <div class="inbox-modal">
       <h3 id="inboxTitulo">Bem-vindo de volta</h3>
-      <p class="inbox-sub" id="inboxSub">Suas transferências e recebimentos recentes.</p>
+      <p class='inbox-sub' id="inboxSub">Suas transferências e recebimentos recentes.</p>
       <div class="inbox-lista" id="inboxLista"></div>
       <button type="button" class="inbox-btn-fechar" id="btnAtivarPush" style="background:transparent;color:#f0cf85;margin-top:4px;" onclick="ativarNotificacoesPush()">Ativar Notificações</button>
       <button type="button" class="inbox-btn-fechar" onclick="fecharInbox()">Fechar</button>
@@ -187,16 +187,16 @@
       const el = document.getElementById("inboxLista");
       if (!el) return;
       if (!itens || itens.length === 0) {
-        el.innerHTML = "<p class="inbox-sub">" + vazioMsg + "</p>";
+        el.innerHTML = "<p class='inbox-sub'>" + vazioMsg + "</p>";
         return;
       }
       el.innerHTML = itens.map(tx => {
         const valor = Number(tx.amount || 0).toFixed(2);
         const remetente = tx.sender || "Sistema";
         const desc = tx.description || "Transferência recebida";
-        return "<div class="inbox-item">" +
-          "<div class="inbox-item-top"><span>De: " + remetente + "</span><span>+" + valor + " Dρ</span></div>" +
-          "<div class="inbox-item-desc">" + desc + "</div>" +
+        return "<div class='inbox-item'>" +
+          "<div class='inbox-item-top'><span>De: " + remetente + "</span><span>+" + valor + " Dρ</span></div>" +
+          "<div class='inbox-item-desc'>" + desc + "</div>" +
         "</div>";
       }).join("");
     }
@@ -229,7 +229,7 @@
     async function abrirCaixaEntrada() {
       document.getElementById("inboxTitulo").textContent = "Caixa de Entrada";
       document.getElementById("inboxSub").textContent = "Histórico recente de recebimentos.";
-      document.getElementById("inboxLista").innerHTML = "<p class="inbox-sub">Carregando...</p>";
+      document.getElementById("inboxLista").innerHTML = "<p class='inbox-sub'>Carregando...</p>";
       document.getElementById("inboxBackdrop").classList.add("aberto");
 
       try {

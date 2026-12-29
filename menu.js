@@ -333,7 +333,7 @@
             'div',
             { class: 'item-meta' },
             h('span', { class: 'badge-label' }, 'Saldo disponível'),
-            h('span', { class: 'item-sub' }, `Guerreiro: @${data.username}`)
+            h('span', { class: 'item-sub' }, `Cidadão: @${data.username}`)
           ),
           h('strong', {}, formatDracma(data.balance))
         )
@@ -774,7 +774,7 @@
 
   async function renderLeaderboard() {
     const listWrap = h('div', { class: 'card-list' }, h('p', { class: 'modal-note' }, 'Consultando o tesouro imperial...'));
-    modalBody.append(h('p', { class: 'modal-note' }, 'Ranking oficial dos guerreiros por saldo em dracmas-reais (Dρ).'), listWrap);
+    modalBody.append(h('p', { class: 'modal-note' }, 'Ranking oficial dos cidadãos por saldo em dracmas-reais (Dρ).'), listWrap);
 
     try {
       const res = await fetch(`${API_URL}/api/leaderboard`);
@@ -1209,12 +1209,12 @@
   }
 
   const ACTIONS = {
-    inventario: { kicker: 'Bens do Guerreiro', title: 'Meu Inventário', render: renderInventario },
+    inventario: { kicker: 'Bens do Cidadão', title: 'Meu Inventário', render: renderInventario },
     transferir: { kicker: 'Remessa Oficial · .pay', title: 'Transferir', render: renderTransferir },
     anunciar: { kicker: 'Mural da Ágora', title: 'Anunciar / Vender', render: renderAnunciar },
     registro: { kicker: 'archeía-synallagón', title: 'Registro de transações', render: renderRegistro },
     noticias: { kicker: 'Portal do Império Espartano', title: 'Notícias econômicas', render: renderNoticias },
-    leaderboard: { kicker: 'Glória de Esparta', title: 'Ranking de Guerreiros', render: renderLeaderboard },
+    leaderboard: { kicker: 'Glória de Esparta', title: 'Ranking de Cidadãos', render: renderLeaderboard },
     loja: { kicker: 'Comércio & Inflação Automática', title: 'Loja do Império', render: renderLoja },
   };
 

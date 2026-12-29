@@ -79,7 +79,7 @@
   }
 
   /**
-   * Registro de novo guerreiro via API (POST /api/register).
+   * Registro de novo cidadão via API (POST /api/register).
    */
   async function apiRegister(user, pass) {
     const username = String(user || '').trim();
@@ -216,7 +216,7 @@
 
   btnRegister.addEventListener('click', async () => {
     setBusy(true);
-    setStatus('Registrando guerreiro...');
+    setStatus('Registrando cidadão...');
 
     try {
       const result = await apiRegister(usernameInput.value, passwordInput.value);

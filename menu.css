@@ -1243,3 +1243,50 @@ body.is-exiting .fade-layer {
   text-transform: uppercase;
   cursor: pointer;
 }
+
+
+/* === REFINO MENU CIRURGICO === */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Destaque limpo no saldo e números alinhados */
+.balance-value,
+[class*="saldo"],
+[class*="balance"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botões principais mais leves e sofisticados (sem peso sólido exagerado) */
+button,
+.btn,
+[class*="btn-"] {
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+button:hover,
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Barra de navegação inferior fluida com glass */
+nav,
+.bottom-nav,
+[class*="bottom-nav"] {
+  background: rgba(16, 12, 8, 0.72) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-top: 1px solid rgba(240, 207, 133, 0.22) !important;
+}
+
+/* Garante que textos de cabeçalho nunca ganhem caixa/borda indevida */
+h1, h2, h3, h4, p, span, label {
+  box-shadow: none;
+}
+
+/* Entrada suave dos blocos principais */
+main > *,
+.menu-container > * {
+  animation: fadeSlideUp 0.45s ease both;
+}

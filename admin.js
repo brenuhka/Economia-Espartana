@@ -165,7 +165,7 @@
     usersDatalist.replaceChildren();
 
     if (list.length === 0) {
-      leaderboardList.appendChild(h('p', { class: 'panel-note' }, 'Nenhum guerreiro cadastrado ainda.'));
+      leaderboardList.appendChild(h('p', { class: 'panel-note' }, 'Nenhum cidadão cadastrado ainda.'));
       return;
     }
 
@@ -208,7 +208,7 @@
     const description = treasuryDescInput.value.trim();
 
     if (!username || !Number.isFinite(amount) || amount <= 0) {
-      setStatus('Informe um guerreiro válido e um valor maior que zero.', 'error');
+      setStatus('Informe um cidadão válido e um valor maior que zero.', 'error');
       return;
     }
 
@@ -529,7 +529,7 @@
       adminUserEl.textContent = `${user.username || '—'} (${user.role || 'cidadao'})`;
 
       if (user.role !== 'admin') {
-        guardMsg.textContent = `O guerreiro "${user.username}" não possui permissão administrativa.`;
+        guardMsg.textContent = `O cidadão "${user.username}" não possui permissão administrativa.`;
         accessGuard.hidden = false;
         adminContent.hidden = true;
         return;

@@ -1530,3 +1530,10 @@ button[aria-label*="fechar"],
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
 }
+
+/* === ESPACO CLAREIRAS ACIMA DO DOCK === */
+@media (max-width: 768px) {
+  .terminal-shell {
+    padding-bottom: 110px !important;
+  }
+}

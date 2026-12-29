@@ -334,7 +334,7 @@
 
   // Esconde definitivamente o REGISTRO da barra rápida e o SAIR DO TERMINAL da tela principal
   function cleanupMenuButtons() {
-    document.querySelectorAll("a, button, li, [role="button"]").forEach((el) => {
+    document.querySelectorAll("a, button, li, [role=\x27button\x27]").forEach((el) => {
       if (el.id && el.id.startsWith("hm-")) return;
       if (el.closest(".hamburger-menu")) return;
       const txt = (el.textContent || "").trim().toUpperCase();
@@ -358,7 +358,7 @@
     logoutBtn.dataset.bound = "true";
     logoutBtn.addEventListener("click", () => {
       menu.classList.remove("open");
-      const orig = document.querySelector("[data-original-logout="true"]");
+      const orig = document.querySelector("[data-original-logout=\x27true\x27]");
       if (orig) orig.click();
       else {
         localStorage.clear();

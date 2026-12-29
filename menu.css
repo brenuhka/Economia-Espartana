@@ -1270,15 +1270,6 @@ button:hover,
   transform: translateY(-1px);
 }
 
-/* Barra de navegação inferior fluida com glass */
-nav,
-.bottom-nav,
-[class*="bottom-nav"] {
-  background: rgba(16, 12, 8, 0.72) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  border-top: 1px solid rgba(240, 207, 133, 0.22) !important;
-}
 
 /* Garante que textos de cabeçalho nunca ganhem caixa/borda indevida */
 h1, h2, h3, h4, p, span, label {

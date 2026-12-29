@@ -167,15 +167,13 @@
       left: 60px !important;
     }
 
-    @media (max-width: 768px) {
-      /* Esconde o botão de Registro apenas na barra rápida mobile */
-      nav a[href*="registro"],
-      nav button[data-page="registro"],
-      .bottom-nav a[href*="registro"],
-      .bottom-nav button[data-page="registro"],
-      .hide-registro-mobile {
-        display: none !important;
-      }
+    /* Remove o botão de Registro da barra rápida (fica só no menu hambúrguer) */
+    nav a[href*="registro"],
+    nav button[data-page="registro"],
+    .bottom-nav a[href*="registro"],
+    .bottom-nav button[data-page="registro"],
+    .hide-registro-always {
+      display: none !important;
     }
   
   `;
@@ -315,6 +313,32 @@
       window.dispatchEvent(new CustomEvent("tme-bg-change", { detail: { theme } }));
     });
   });
+
+
+  // Auto-fit para mobile: garante que o menu nunca corte o botão "SAIR DO TERMINAL"
+  function fitMobileMenu() {
+    const isMobile = window.innerWidth <= 768;
+    const container = document.querySelector(".menu-container, main, .container") || document.body;
+    if (!isMobile) {
+      container.style.zoom = "";
+      return;
+    }
+
+    container.style.zoom = "1";
+    const nav = document.querySelector("nav, .bottom-nav");
+    const navH = nav ? nav.getBoundingClientRect().height : 64;
+    const topSafe = 56; // espaço do hambúrguer + sino
+    const available = window.innerHeight - navH - topSafe - 8;
+    const contentH = container.scrollHeight;
+
+    if (contentH > available && available > 250) {
+      const scale = Math.max(0.72, Math.min(1, available / contentH));
+      container.style.zoom = scale.toFixed(3);
+    }
+  }
+
+  window.addEventListener("load", () => setTimeout(fitMobileMenu, 120));
+  window.addEventListener("resize", fitMobileMenu);
 
   syncBgOptions();
 })();

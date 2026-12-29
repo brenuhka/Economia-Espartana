@@ -415,8 +415,8 @@
     btn.id = "drawer-btn-noticias";
     btn.className = configBtn.className;
     btn.innerHTML = configBtn.innerHTML.includes("svg")
-      ? configBtn.innerHTML.replace(/Configura[^<]*/i, "Notícias")
-      : "Notícias";
+      ? configBtn.innerHTML.replace(/Configura[^<]*/i, "NOTÍCIAS")
+      : "NOTÍCIAS";
     btn.addEventListener("click", () => {
       const trigger = document.querySelector("[data-action='noticias']");
       if (trigger) trigger.click();

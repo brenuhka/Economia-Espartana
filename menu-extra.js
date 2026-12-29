@@ -388,5 +388,17 @@
   document.addEventListener("click", () => setTimeout(syncTopButtonsVisibility, 60));
   syncTopButtonsVisibility();
 
+
+  // Troca o símbolo Λ acima de IMPÉRIO ESPARTANO pelo favicon do site
+  (function replaceLambdaWithFavicon() {
+    const link = document.querySelector("link[rel*='icon']");
+    const favSrc = link ? link.getAttribute("href") : "favicon.png";
+    document.querySelectorAll("div, span, h1, h2, p").forEach((el) => {
+      if (el.children.length === 0 && (el.textContent || "").trim() === "Λ") {
+        el.innerHTML = `<img src="${favSrc}" alt="Império Espartano" style="width: 44px; height: 44px; object-fit: contain; display: block; margin: 0 auto 4px auto;" />`;
+      }
+    });
+  })();
+
   syncBgOptions();
 })();

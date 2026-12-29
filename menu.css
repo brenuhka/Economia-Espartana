@@ -1469,7 +1469,7 @@ main > *,
   [class*="modal-overlay"],
   [class*="modal-backdrop"] {
     z-index: 900 !important;
-    padding: 16px 12px 104px 12px !important;
+    padding: 16px 12px 88px 12px !important;
     box-sizing: border-box !important;
   }
 
@@ -1481,7 +1481,7 @@ main > *,
   [class*="modal"] > div {
     width: 100% !important;
     max-width: 460px !important;
-    max-height: calc(100dvh - 124px) !important;
+    max-height: calc(100dvh - 104px) !important;
     box-sizing: border-box !important;
   }
 

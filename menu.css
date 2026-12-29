@@ -1295,8 +1295,8 @@ main > *,
 @media (min-width: 1025px) and (min-height: 600px) {
   html,
   body {
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important; height: 100% !important; min-height: 100vh !important;
+    max-top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important; height: 100% !important; min-height: 100vh !important;
     overflow: hidden !important;
   }
 
@@ -1323,8 +1323,8 @@ main > *,
 @media (max-width: 768px) and (orientation: portrait) {
   html,
   body {
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important; height: 100% !important; min-height: 100vh !important;
+    max-top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important; height: 100% !important; min-height: 100vh !important;
     overflow: hidden !important;
   }
 
@@ -1394,7 +1394,7 @@ main > *,
 
   /* Reserva o espaço do dock na tela principal */
   body {
-    padding-bottom: 94px !important;
+    padding-bottom: 0 !important;
   }
 
   /* Reserva o espaço do dock para modais e listas não passarem por trás dele */
@@ -1524,7 +1524,7 @@ button[aria-label*="fechar"],
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
-  height: 100dvh !important;
+  top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important; height: 100% !important; min-height: 100vh !important;
   z-index: 1200 !important;
   background: rgba(6, 4, 2, 0.72) !important;
   backdrop-filter: blur(12px) !important;

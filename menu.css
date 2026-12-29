@@ -1358,3 +1358,29 @@ main > *,
     padding-bottom: 84px !important;
   }
 }
+
+
+/* === DOCK FLUTUANTE MOBILE === */
+@media (max-width: 768px) {
+  nav,
+  .bottom-nav,
+  [class*="bottom-nav"] {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    width: auto !important;
+    border-radius: 20px !important;
+    background: rgba(16, 12, 8, 0.78) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px solid rgba(240, 207, 133, 0.28) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 200, 0.08) !important;
+    padding: 8px 6px !important;
+  }
+
+  /* Garante um respiro extra abaixo do conteúdo para não encostar no dock */
+  body {
+    padding-bottom: 84px !important;
+  }
+}

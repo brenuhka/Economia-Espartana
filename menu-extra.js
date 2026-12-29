@@ -315,30 +315,6 @@
   });
 
 
-  // Auto-fit para mobile: garante que o menu nunca corte o botão "SAIR DO TERMINAL"
-  function fitMobileMenu() {
-    const isMobile = window.innerWidth <= 768;
-    const container = document.querySelector(".menu-container, main, .container") || document.body;
-    if (!isMobile) {
-      container.style.zoom = "";
-      return;
-    }
-
-    container.style.zoom = "1";
-    const nav = document.querySelector("nav, .bottom-nav");
-    const navH = nav ? nav.getBoundingClientRect().height : 64;
-    const topSafe = 56; // espaço do hambúrguer + sino
-    const available = window.innerHeight - navH - topSafe - 8;
-    const contentH = container.scrollHeight;
-
-    if (contentH > available && available > 250) {
-      const scale = Math.max(0.72, Math.min(1, available / contentH));
-      container.style.zoom = scale.toFixed(3);
-    }
-  }
-
-  window.addEventListener("load", () => setTimeout(fitMobileMenu, 120));
-  window.addEventListener("resize", fitMobileMenu);
 
   syncBgOptions();
 })();

@@ -1284,46 +1284,77 @@ main > *,
 
 /* === ESCALA PC E TRAVA SCROLL MOBILE === */
 
-html,
-body {
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overflow: hidden !important;
-}
-
+/* Modais sempre com scroll livre se o conteúdo for grande */
 .extra-modal-box,
 .inbox-modal,
 [class*="modal-body"] {
   overflow-y: auto !important;
 }
 
-@media (min-width: 1025px) {
+/* PC (telas largas e altas): centralizado no meio exato, sem scroll e sem zoom no body */
+@media (min-width: 1025px) and (min-height: 600px) {
+  html,
   body {
-    zoom: 1.28;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
   }
 
-  canvas,
-  #aurora-bg-canvas {
-    zoom: 0.78125;
+  body {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Aumenta proporcionalmente apenas o bloco principal, sem deslocar para baixo */
+  main,
+  .menu-container,
+  .container,
+  .wrapper,
+  body > div:not(.extra-modal-backdrop):not(.hamburger-menu):not(.inbox-modal):not([class*="overlay"]):not([class*="backdrop"]) {
+    transform: scale(1.12);
+    transform-origin: center center;
   }
 }
 
-@media (max-width: 768px) {
+/* Mobile em pé (portrait): trava scroll e compacta para caber tudo */
+@media (max-width: 768px) and (orientation: portrait) {
+  html,
+  body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
   body {
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
-    padding-top: 56px !important;
-    padding-bottom: 66px !important;
+    padding-top: 50px !important;
+    padding-bottom: 62px !important;
     box-sizing: border-box !important;
   }
 
   button,
   .btn {
-    padding-top: clamp(8px, 1.4vh, 13px) !important;
-    padding-bottom: clamp(8px, 1.4vh, 13px) !important;
+    padding-top: clamp(7px, 1.2vh, 12px) !important;
+    padding-bottom: clamp(7px, 1.2vh, 12px) !important;
+  }
+}
+
+/* Mobile deitado (landscape) ou telas muito baixas: libera scroll para nunca ficar inusável */
+@media (max-height: 599px) {
+  html,
+  body {
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+
+  body {
+    padding-top: 64px !important;
+    padding-bottom: 84px !important;
   }
 }

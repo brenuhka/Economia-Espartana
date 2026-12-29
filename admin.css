@@ -435,3 +435,57 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* === TEMA GLASSMORPHISM GLOBAL (AUTO) === */
+[class*="card"],
+[class*="modal"],
+[class*="panel"],
+[class*="box"],
+[class*="container"] > div,
+.inbox-modal,
+.news-card,
+.shop-item,
+.item-card {
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+[class*="modal"]:not([class*="backdrop"]):not([class*="overlay"]),
+.inbox-modal {
+  background: rgba(20, 15, 10, 0.56) !important;
+  border: 1px solid rgba(240, 207, 133, 0.30) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 200, 0.16) !important;
+}
+
+[class*="backdrop"],
+[class*="overlay"] {
+  background: rgba(6, 4, 2, 0.52) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+[class*="card"],
+.inbox-item,
+.news-card,
+.shop-item,
+.item-card {
+  background: rgba(22, 16, 10, 0.48) !important;
+  border: 1px solid rgba(240, 207, 133, 0.22) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 240, 200, 0.10) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+}
+
+[class*="card"]:hover,
+.shop-item:hover,
+.item-card:hover {
+  border-color: rgba(240, 207, 133, 0.42) !important;
+  background: rgba(28, 21, 13, 0.58) !important;
+}
+
+.btn-inbox {
+  background: rgba(20, 15, 10, 0.45) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(240, 207, 133, 0.32) !important;
+}

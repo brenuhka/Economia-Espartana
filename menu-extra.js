@@ -379,9 +379,12 @@
   function syncTopButtonsVisibility() {
     const hasOpenModal =
       document.querySelector(".extra-modal-backdrop.open") !== null ||
-      Array.from(document.querySelectorAll(".inbox-modal, [class*='modal-overlay'], [class*='modal-backdrop'], [role='dialog']")).some((el) => {
+      Array.from(document.querySelectorAll(".inbox-modal, [class*='modal-overlay'], [class*='modal-backdrop']")).some((el) => {
+        if (el.classList.contains("extra-modal-backdrop")) return el.classList.contains("open");
         const s = window.getComputedStyle(el);
-        return s.display !== "none" && s.visibility !== "hidden" && parseFloat(s.opacity || "1") > 0;
+        if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity || "1") < 0.1) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 150 && r.height > 150;
       });
     document.body.classList.toggle("modal-open-hide-top", hasOpenModal);
   }

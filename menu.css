@@ -1398,10 +1398,12 @@ main > *,
   }
 
   /* Reserva o espaço do dock para modais e listas não passarem por trás dele */
-  .extra-modal-backdrop,
-  .inbox-modal,
-  [class*="modal-overlay"],
-  [class*="modal-backdrop"] {
+  .extra-modal-backdrop:not(.open) {
+    display: none !important;
+  }
+
+  .extra-modal-backdrop.open,
+  .inbox-modal.open {
     position: fixed !important;
     inset: 0 !important;
     padding: 14px 12px 92px 12px !important;

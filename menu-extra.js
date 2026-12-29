@@ -290,7 +290,7 @@
   [cfgModal, mapModal].forEach((m) => {
     m.addEventListener("click", (e) => {
       if (e.target === m || e.target.hasAttribute("data-close")) {
-        m.classList.remove("open");
+        m.classList.remove("open"); syncTopButtonsVisibility();
       }
     });
   });
@@ -377,16 +377,15 @@
 
 
   function syncTopButtonsVisibility() {
-    const hasOpenModal =
-      document.querySelector(".extra-modal-backdrop.open") !== null ||
-      Array.from(document.querySelectorAll(".inbox-modal, [class*='modal-overlay'], [class*='modal-backdrop']")).some((el) => {
-        if (el.classList.contains("extra-modal-backdrop")) return el.classList.contains("open");
-        const s = window.getComputedStyle(el);
-        if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity || "1") < 0.1) return false;
-        const r = el.getBoundingClientRect();
-        return r.width > 150 && r.height > 150;
-      });
-    document.body.classList.toggle("modal-open-hide-top", hasOpenModal);
+    const hasOpenExtra = document.querySelector(".extra-modal-backdrop.open") !== null;
+    const hasOpenNative = Array.from(document.querySelectorAll(".inbox-modal, [class*='modal-overlay'], [class*='modal-backdrop']")).some((el) => {
+      if (el.classList.contains("extra-modal-backdrop")) return false;
+      const s = window.getComputedStyle(el);
+      if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity || "1") < 0.1) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 150 && r.height > 150;
+    });
+    document.body.classList.toggle("modal-open-hide-top", hasOpenExtra || hasOpenNative);
   }
 
   const modalObserver = new MutationObserver(syncTopButtonsVisibility);

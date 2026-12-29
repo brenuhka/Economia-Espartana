@@ -8,7 +8,7 @@
       position: fixed;
       top: 14px;
       left: 14px;
-      z-index: 950;
+      z-index: 40;
       width: 38px;
       height: 38px;
       border-radius: 10px;
@@ -173,15 +173,10 @@
       display: block;
     }
 
-    body.modal-open-hide-top .btn-hamburger,
-    body.modal-open-hide-top .btn-inbox,
-    body.modal-open-hide-top .hamburger-menu {
-      opacity: 0 !important;
-      pointer-events: none !important;
-      visibility: hidden !important;
-    }
+    
 
     .btn-inbox {
+      z-index: 40 !important;
       top: 14px !important;
       left: 60px !important;
     }

@@ -1459,3 +1459,36 @@ main > *,
     min-height: 0 !important;
   }
 }
+
+
+/* === PADRONIZAÇÃO FINAL DE MODAIS MOBILE === */
+@media (max-width: 768px) {
+  /* Todos os backdrops ficam acima do hambúrguer/sino (z-index: 40) e abaixo do dock (1100) */
+  .extra-modal-backdrop.open,
+  .inbox-modal.open,
+  [class*="modal-overlay"],
+  [class*="modal-backdrop"] {
+    z-index: 900 !important;
+    padding: 16px 12px 104px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Padroniza altura e largura máxima de TODOS os modais */
+  .extra-modal-box,
+  [class*="modal-box"],
+  [class*="modal-content"],
+  [class*="modal-card"],
+  [class*="modal"] > div {
+    width: 100% !important;
+    max-width: 460px !important;
+    max-height: calc(100dvh - 124px) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Dock sempre por cima de tudo */
+  nav,
+  .bottom-nav,
+  [class*="bottom-nav"] {
+    z-index: 1100 !important;
+  }
+}

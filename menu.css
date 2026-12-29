@@ -1406,7 +1406,7 @@ main > *,
   .inbox-modal.open {
     position: fixed !important;
     inset: 0 !important;
-    padding: 14px 12px 92px 12px !important;
+    padding: 14px 12px 108px 12px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;

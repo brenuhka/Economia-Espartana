@@ -968,6 +968,16 @@ app.post('/api/transfer', authMiddleware, async (req, res) => {
     if (!amount) return res.status(400).json({ error: 'Informe um valor positivo válido em Dρ.' });
 
     const result = await executeTransfer(req.user.id, receiver, amount, description);
+    if (app.locals.push) {
+      const dest = result.receiver || receiver;
+      const val = Number(result.amount || amount).toFixed(2);
+      console.log("[PUSH] Disparando transferência para:", dest, val);
+      app.locals.push.enviarPushUsuario(dest, {
+        title: "Transferência Recebida",
+        body: `Você recebeu ${val} Dρ de ${req.user?.username || "alguém"}.`,
+        url: "/menu.html"
+      }).catch(e => console.error("[PUSH] Erro transferencia:", e.message));
+    }
     return res.status(201).json({ ok: true, ...result, ...CURRENCY_META });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
@@ -1003,15 +1013,6 @@ app.get('/api/transactions', authMiddleware, async (req, res) => {
         protocolo: `AS-${row.id}`,
       })),
     });
-    if (app.locals.push && typeof req.body?.to === "string" || typeof req.body?.receiver === "string") {
-      const dest = req.body.receiver || req.body.to;
-      const val = Number(req.body.amount || 0).toFixed(2);
-      app.locals.push.enviarPushUsuario(dest, {
-        title: "Transferência Recebida",
-        body: `Você recebeu ${val} Dρ de ${req.user?.username || "alguém"}.`,
-        url: "/menu.html"
-      }).catch(() => {});
-    }
   } catch (err) {
     console.error('[GET /api/transactions]', err);
     return res.status(500).json({ error: 'Erro ao consultar histórico.' });

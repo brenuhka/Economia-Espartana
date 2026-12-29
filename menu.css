@@ -1359,7 +1359,6 @@ main > *,
   }
 }
 
-
 /* === DOCK FLUTUANTE MOBILE === */
 @media (max-width: 768px) {
   nav,
@@ -1371,16 +1370,47 @@ main > *,
     bottom: 12px !important;
     width: auto !important;
     border-radius: 20px !important;
-    background: rgba(16, 12, 8, 0.78) !important;
+    background: rgba(16, 12, 8, 0.84) !important;
     backdrop-filter: blur(16px) !important;
     -webkit-backdrop-filter: blur(16px) !important;
     border: 1px solid rgba(240, 207, 133, 0.28) !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 200, 0.08) !important;
-    padding: 8px 6px !important;
+    padding: 8px 4px !important;
+    z-index: 1100 !important;
   }
 
-  /* Garante um respiro extra abaixo do conteúdo para não encostar no dock */
+  /* Evita que "TRANSFERIR" corte na lateral do dock */
+  nav a,
+  nav button,
+  .bottom-nav a,
+  .bottom-nav button {
+    font-size: 9px !important;
+    letter-spacing: 0.02em !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+  }
+
+  /* Reserva o espaço do dock na tela principal */
   body {
-    padding-bottom: 84px !important;
+    padding-bottom: 94px !important;
+  }
+
+  /* Reserva o espaço do dock para modais e listas não passarem por trás dele */
+  .extra-modal-backdrop,
+  .inbox-modal,
+  [class*="modal-overlay"],
+  [class*="modal-backdrop"] {
+    padding-bottom: 92px !important;
+    align-items: center !important;
+  }
+
+  .extra-modal-box,
+  [class*="modal-box"],
+  [class*="modal-content"],
+  [class*="modal-card"],
+  [class*="modal"] > div {
+    max-height: calc(100dvh - 156px) !important;
   }
 }

@@ -1564,3 +1564,31 @@ button[aria-label*="fechar"],
   flex: 1 1 auto !important;
   min-height: 0 !important;
 }
+
+/* === LAYOUT MAIS ESTREITO MOBILE === */
+@media (max-width: 768px) {
+  /* Conteúdo principal um pouco mais estreito e com mais margem lateral */
+  .terminal-shell {
+    max-width: 390px !important;
+    margin: 0 auto !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  /* Gaveta do menu hambúrguer mais compacta */
+  .drawer,
+  .menu-drawer,
+  [class*="drawer"] {
+    width: 220px !important;
+    max-width: 70vw !important;
+  }
+
+  /* Modais mais estreitos */
+  .extra-modal-box,
+  [class*="modal-box"],
+  [class*="modal-content"],
+  [class*="modal-card"],
+  [class*="modal"] > div {
+    max-width: 380px !important;
+  }
+}

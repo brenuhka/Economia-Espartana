@@ -1281,3 +1281,46 @@ main > *,
 .menu-container > * {
   animation: fadeSlideUp 0.45s ease both;
 }
+
+
+/* === ESCALA PC E TRAVA SCROLL MOBILE === */
+
+/* PC: aumenta proporcionalmente o painel central sem quebrar canvas ou botões fixos */
+@media (min-width: 1025px) {
+  .menu-container,
+  main,
+  .container {
+    max-width: 780px !important;
+    transform: scale(1.18);
+    transform-origin: center center;
+  }
+
+  .btn-hamburger,
+  .btn-inbox {
+    transform: scale(1.12);
+    transform-origin: top left;
+  }
+
+  .btn-inbox {
+    left: 68px !important;
+  }
+}
+
+/* Mobile / Android: evita scroll vazio extra abaixo da barra inferior */
+@media (max-width: 768px) {
+  html,
+  body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .menu-container,
+  main,
+  .container {
+    max-height: calc(100dvh - 68px) !important;
+    padding-bottom: 12px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}

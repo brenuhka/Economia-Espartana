@@ -1515,3 +1515,18 @@ button[aria-label*="fechar"],
   padding: 0 !important;
   line-height: 1 !important;
 }
+
+/* === BLUR FULLSCREEN MODAIS === */
+.extra-modal-backdrop.open,
+.inbox-modal.open,
+[class*="modal-overlay"],
+[class*="modal-backdrop"] {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 1200 !important;
+  background: rgba(6, 4, 2, 0.72) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}

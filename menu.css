@@ -1423,3 +1423,39 @@ main > *,
     margin: 0 auto !important;
   }
 }
+
+
+/* === FIX CABEÇALHO REGISTRO DE TRANSAÇÕES === */
+@media (max-width: 768px) {
+  /* Faz o corpo interno do modal rolar sem cortar o cabeçalho nem as abas */
+  [class*="modal-box"],
+  [class*="modal-content"],
+  [class*="modal-card"],
+  .extra-modal-box {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  /* Mantém topo e abas (ΣΥΝΑΛΛΑΓΩΝ / RAZÃO) sempre visíveis e sem encolher */
+  [class*="modal-header"],
+  [class*="modal-top"],
+  [class*="modal-tabs"],
+  [class*="tab-bar"],
+  [class*="tabs"] {
+    flex-shrink: 0 !important;
+    position: relative !important;
+    z-index: 2 !important;
+  }
+
+  /* Só a lista de transações / itens rola, com respiro em cima */
+  [class*="modal-body"],
+  [class*="modal-list"],
+  [class*="registro-list"],
+  [class*="tx-list"] {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding-top: 8px !important;
+    min-height: 0 !important;
+  }
+}

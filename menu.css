@@ -1506,3 +1506,12 @@ button[aria-label*="fechar"],
   line-height: 1 !important;
   text-align: center !important;
 }
+
+#modal-close,
+.modal-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+}

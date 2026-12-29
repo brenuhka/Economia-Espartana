@@ -173,6 +173,14 @@
       display: block;
     }
 
+    body.modal-open-hide-top .btn-hamburger,
+    body.modal-open-hide-top .btn-inbox,
+    body.modal-open-hide-top .hamburger-menu {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+
     .btn-inbox {
       top: 14px !important;
       left: 60px !important;
@@ -366,6 +374,22 @@
       }
     });
   }
+
+
+  function syncTopButtonsVisibility() {
+    const hasOpenModal =
+      document.querySelector(".extra-modal-backdrop.open") !== null ||
+      Array.from(document.querySelectorAll(".inbox-modal, [class*='modal-overlay'], [class*='modal-backdrop'], [role='dialog']")).some((el) => {
+        const s = window.getComputedStyle(el);
+        return s.display !== "none" && s.visibility !== "hidden" && parseFloat(s.opacity || "1") > 0;
+      });
+    document.body.classList.toggle("modal-open-hide-top", hasOpenModal);
+  }
+
+  const modalObserver = new MutationObserver(syncTopButtonsVisibility);
+  modalObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+  document.addEventListener("click", () => setTimeout(syncTopButtonsVisibility, 60));
+  syncTopButtonsVisibility();
 
   syncBgOptions();
 })();

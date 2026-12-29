@@ -1394,7 +1394,7 @@ main > *,
 
   /* Reserva o espaço do dock na tela principal */
   body {
-    padding-bottom: 0 !important;
+    padding-bottom: 94px !important;
   }
 
   /* Reserva o espaço do dock para modais e listas não passarem por trás dele */

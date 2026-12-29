@@ -1,0 +1,294 @@
+(function () {
+  if (document.getElementById("btn-hamburger")) return;
+
+  // 1. Estilos do botão hambúrguer, dropdown e modais
+  const style = document.createElement("style");
+  style.textContent = `
+    .btn-hamburger {
+      position: fixed;
+      top: 16px;
+      left: 62px;
+      z-index: 950;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(20, 15, 10, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(240, 207, 133, 0.30);
+      color: #f3d58d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .btn-hamburger:hover {
+      background: rgba(28, 21, 13, 0.65);
+      border-color: rgba(240, 207, 133, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .hamburger-menu {
+      position: fixed;
+      top: 62px;
+      left: 16px;
+      z-index: 949;
+      min-width: 210px;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(18, 13, 8, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(240, 207, 133, 0.28);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 200, 0.12);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hamburger-menu.open { display: flex; }
+
+    .hamburger-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #f3e5c2;
+      font-family: 'Cinzel', serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .hamburger-item:hover {
+      background: rgba(214, 162, 76, 0.18);
+      color: #f3d58d;
+    }
+
+    .extra-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(6, 4, 2, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .extra-modal-backdrop.open { display: flex; }
+
+    .extra-modal-box {
+      width: min(520px, 94vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 22px 24px;
+      background: rgba(18, 13, 8, 0.76);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(240, 207, 133, 0.30);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 240, 200, 0.14);
+      color: #f3e5c2;
+    }
+    .extra-modal-box.map-box {
+      width: min(860px, 95vw);
+    }
+
+    .extra-modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .extra-modal-top h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.1em;
+      color: #f3d58d;
+      margin: 0;
+      border: none;
+      background: none;
+      box-shadow: none;
+    }
+    .extra-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(240, 207, 133, 0.25);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f3d58d;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .bg-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(240, 207, 133, 0.22);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .bg-option.active {
+      border-color: rgba(240, 207, 133, 0.65);
+      background: rgba(214, 162, 76, 0.14);
+    }
+    .bg-option strong {
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      color: #f3d58d;
+      display: block;
+    }
+    .bg-option span {
+      font-size: 0.78rem;
+      color: rgba(243, 229, 194, 0.72);
+    }
+    .map-img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(240, 207, 133, 0.22);
+      display: block;
+    }
+  `;
+  document.head.appendChild(style);
+
+  // 2. Botão Hambúrguer
+  const btn = document.createElement("button");
+  btn.id = "btn-hamburger";
+  btn.className = "btn-hamburger";
+  btn.title = "Menu";
+  btn.innerHTML = `
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="4" y1="6" x2="20" y2="6"></line>
+      <line x1="4" y1="12" x2="20" y2="12"></line>
+      <line x1="4" y1="18" x2="20" y2="18"></line>
+    </svg>
+  `;
+  document.body.appendChild(btn);
+
+  // 3. Dropdown com os 3 itens
+  const menu = document.createElement("div");
+  menu.className = "hamburger-menu";
+  menu.innerHTML = `
+    <button class="hamburger-item" id="hm-config">⚙️ &nbsp;CONFIGURAÇÕES</button>
+    <button class="hamburger-item" id="hm-map">🗺️ &nbsp;MAPA PROVINCIAL</button>
+    <button class="hamburger-item" id="hm-registro">📄 &nbsp;REGISTRO</button>
+  `;
+  document.body.appendChild(menu);
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("open");
+  });
+  document.addEventListener("click", () => menu.classList.remove("open"));
+  menu.addEventListener("click", (e) => e.stopPropagation());
+
+  // 4. Modal de Configurações (Seletor de Fundo)
+  const cfgModal = document.createElement("div");
+  cfgModal.className = "extra-modal-backdrop";
+  cfgModal.innerHTML = `
+    <div class="extra-modal-box">
+      <div class="extra-modal-top">
+        <h2>CONFIGURAÇÕES</h2>
+        <button class="extra-close-btn" data-close>✕</button>
+      </div>
+      <p style="font-size:0.82rem;color:rgba(243,229,194,0.72);margin-bottom:12px;">
+        Escolha o plano de fundo do terminal:
+      </p>
+      <div class="bg-option" data-bg="classic">
+        <div>
+          <strong>Astrolábio Clássico</strong>
+          <span>Fundo original com anéis dourados e Λ</span>
+        </div>
+        <span class="bg-badge"></span>
+      </div>
+      <div class="bg-option" data-bg="aurora">
+        <div>
+          <strong>Aurora &amp; Ondas Douradas</strong>
+          <span>Ondas fluidas, brasas e luz seguindo o mouse</span>
+        </div>
+        <span class="bg-badge"></span>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(cfgModal);
+
+  // 5. Modal do Mapa Provincial (visualização)
+  const mapModal = document.createElement("div");
+  mapModal.className = "extra-modal-backdrop";
+  mapModal.innerHTML = `
+    <div class="extra-modal-box map-box">
+      <div class="extra-modal-top">
+        <h2>MAPA PROVINCIAL — IMPÉRIO ESPARTANO</h2>
+        <button class="extra-close-btn" data-close>✕</button>
+      </div>
+      <img src="./assets/mapa-provincial.jpg" alt="Divisão Provincial do Império Espartano" class="map-img" />
+    </div>
+  `;
+  document.body.appendChild(mapModal);
+
+  // Fechar modais
+  [cfgModal, mapModal].forEach((m) => {
+    m.addEventListener("click", (e) => {
+      if (e.target === m || e.target.hasAttribute("data-close")) {
+        m.classList.remove("open");
+      }
+    });
+  });
+
+  // Abrir itens do menu
+  document.getElementById("hm-config").addEventListener("click", () => {
+    menu.classList.remove("open");
+    syncBgOptions();
+    cfgModal.classList.add("open");
+  });
+
+  document.getElementById("hm-map").addEventListener("click", () => {
+    menu.classList.remove("open");
+    mapModal.classList.add("open");
+  });
+
+  document.getElementById("hm-registro").addEventListener("click", () => {
+    menu.classList.remove("open");
+    // Tenta acionar o botão/link de Registro já existente na barra rápida
+    const regEl = Array.from(document.querySelectorAll("button, a")).find((el) =>
+      /registro/i.test(el.textContent || el.title || el.getAttribute("aria-label") || el.href || "")
+      && !el.id.startsWith("hm-")
+    );
+    if (regEl) regEl.click();
+    else window.location.href = "registro.html";
+  });
+
+  // Lógica de seleção de fundo (salva em localStorage e avisa o canvas)
+  function syncBgOptions() {
+    const current = localStorage.getItem("tme_bg_theme") || "classic";
+    cfgModal.querySelectorAll(".bg-option").forEach((opt) => {
+      const active = opt.dataset.bg === current;
+      opt.classList.toggle("active", active);
+      opt.querySelector(".bg-badge").textContent = active ? "✓" : "";
+    });
+  }
+
+  cfgModal.querySelectorAll(".bg-option").forEach((opt) => {
+    opt.addEventListener("click", () => {
+      const theme = opt.dataset.bg;
+      localStorage.setItem("tme_bg_theme", theme);
+      syncBgOptions();
+      window.dispatchEvent(new CustomEvent("tme-bg-change", { detail: { theme } }));
+    });
+  });
+
+  syncBgOptions();
+})();

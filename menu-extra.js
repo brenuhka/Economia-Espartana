@@ -400,5 +400,31 @@
     });
   })();
 
+
+  // Injeta o botão "Notícias" no menu hambúrguer acima de Configurações
+  (function injectNewsMenuItem() {
+    if (document.getElementById("drawer-btn-noticias")) return;
+    const allBtns = Array.from(document.querySelectorAll("button, a"));
+    const configBtn = allBtns.find((el) =>
+      /configura/i.test((el.textContent || "").trim())
+    );
+    if (!configBtn || !configBtn.parentElement) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "drawer-btn-noticias";
+    btn.className = configBtn.className;
+    btn.innerHTML = configBtn.innerHTML.includes("svg")
+      ? configBtn.innerHTML.replace(/Configura[^<]*/i, "Notícias")
+      : "Notícias";
+    btn.addEventListener("click", () => {
+      const trigger = document.querySelector("[data-action='noticias']");
+      if (trigger) trigger.click();
+      else if (typeof window.openActionModal === "function") window.openActionModal("noticias");
+    });
+
+    configBtn.parentElement.insertBefore(btn, configBtn);
+  })();
+
   syncBgOptions();
 })();

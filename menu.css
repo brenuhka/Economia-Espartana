@@ -1537,3 +1537,30 @@ button[aria-label*="fechar"],
     padding-bottom: 110px !important;
   }
 }
+
+/* === CAIXA FIXA DE NOTICIAS === */
+.news-hub {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 260px !important;
+  max-height: 260px !important;
+  overflow: hidden !important;
+}
+
+.news-hub-head {
+  flex-shrink: 0 !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid rgba(212, 168, 79, 0.2) !important;
+}
+
+.news-hub-head h2 {
+  margin: 0 !important;
+  font-size: 1.05rem !important;
+}
+
+.news-hub > :not(.news-hub-head) {
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}

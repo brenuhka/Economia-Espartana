@@ -65,6 +65,17 @@
       cursor: pointer;
       transition: background 0.2s ease, color 0.2s ease;
     }
+    .hamburger-item.logout-item {
+      color: #f87171;
+      border-top: 1px solid rgba(248, 113, 113, 0.22);
+      margin-top: 4px;
+      padding-top: 12px;
+      border-radius: 0 0 8px 8px;
+    }
+    .hamburger-item.logout-item:hover {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
     .hamburger-item:hover {
       background: rgba(214, 162, 76, 0.18);
       color: #f3d58d;
@@ -209,6 +220,10 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
       REGISTRO
     </button>
+    <button class="hamburger-item logout-item" id="hm-logout">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      LOGOUT
+    </button>
   `;
   document.body.appendChild(menu);
 
@@ -315,6 +330,42 @@
   });
 
 
+
+
+  // Esconde definitivamente o REGISTRO da barra rápida e o SAIR DO TERMINAL da tela principal
+  function cleanupMenuButtons() {
+    document.querySelectorAll("a, button, li, [role="button"]").forEach((el) => {
+      if (el.id && el.id.startsWith("hm-")) return;
+      if (el.closest(".hamburger-menu")) return;
+      const txt = (el.textContent || "").trim().toUpperCase();
+
+      if (txt === "REGISTRO") {
+        el.style.setProperty("display", "none", "important");
+      }
+
+      if (txt === "SAIR DO TERMINAL") {
+        el.dataset.originalLogout = "true";
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  cleanupMenuButtons();
+  setTimeout(cleanupMenuButtons, 400);
+
+  const logoutBtn = document.getElementById("hm-logout");
+  if (logoutBtn && !logoutBtn.dataset.bound) {
+    logoutBtn.dataset.bound = "true";
+    logoutBtn.addEventListener("click", () => {
+      menu.classList.remove("open");
+      const orig = document.querySelector("[data-original-logout="true"]");
+      if (orig) orig.click();
+      else {
+        localStorage.clear();
+        window.location.href = "index.html";
+      }
+    });
+  }
 
   syncBgOptions();
 })();

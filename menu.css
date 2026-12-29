@@ -1284,10 +1284,28 @@ main > *,
 
 /* === ESCALA PC E TRAVA SCROLL MOBILE === */
 
+/* Trava o scroll da tela principal do menu tanto no PC quanto no mobile */
+html,
+body {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+/* Mantém scroll livre apenas dentro de modais, caso o conteúdo seja grande */
+.extra-modal-box,
+.inbox-modal,
+[class*="modal-body"] {
+  overflow-y: auto !important;
+}
+
 /* PC: aumenta de verdade todo o menu (painéis, textos e botões) */
 @media (min-width: 1025px) {
   body {
     zoom: 1.28;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
   }
 
   /* Compensa o zoom no canvas de fundo para ele continuar ocupando a tela inteira */
@@ -1297,15 +1315,8 @@ main > *,
   }
 }
 
-/* Mobile / Android: trava o scroll e desce/centraliza o conteúdo */
+/* Mobile / Android: centraliza o conteúdo com respiro */
 @media (max-width: 768px) {
-  html,
-  body {
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    overflow: hidden !important;
-  }
-
   body {
     display: flex !important;
     flex-direction: column !important;

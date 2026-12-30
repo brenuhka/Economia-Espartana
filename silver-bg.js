@@ -1,6 +1,6 @@
 // Background 3: Prata & Aço Escovado (malha interativa ao cursor + constelação)
 (function initSilverBackground() {
-  if (!location.pathname.includes(preview-silver) && localStorage.getItem(tme_bg) !== silver) return;
+  if (!location.pathname.includes("preview-silver") && localStorage.getItem("tme_bg") !== "silver") return;
   if (document.getElementById("tme-silver-canvas")) return;
 
   const canvas = document.createElement("canvas");

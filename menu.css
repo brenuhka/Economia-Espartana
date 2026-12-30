@@ -1906,23 +1906,31 @@ html[data-theme="aurora"] #btn-farm:hover,
 html[data-theme="aurora"] #btn-mine:hover {
   background: linear-gradient(135deg, #a8262d 0%, #73161c 100%) !important;
 }
-html[data-theme="aurora"] .balance-card,
-html[data-theme="aurora"] .news-card,
-html[data-theme="aurora"] .card,
-html[data-theme="aurora"] .dock-btn,
-html[data-theme="aurora"] .side-btn,
-html[data-theme="aurora"] .btn-inbox,
-html[data-theme="aurora"] .hamburger-btn {
-  border-color: rgba(210, 75, 80, 0.38) !important;
-}
-html[data-theme="aurora"] .eyebrow,
-html[data-theme="aurora"] .news-title,
-html[data-theme="aurora"] .news-link,
-html[data-theme="aurora"] #user-balance,
-html[data-theme="aurora"] .balance-value,
-html[data-theme="aurora"] h1,
-html[data-theme="aurora"] h2 {
+html[data-theme="aurora"] .hud-label,
+html[data-theme="aurora"] .badge-label,
+html[data-theme="aurora"] .news-hub-head h2,
+html[data-theme="aurora"] .news-read,
+html[data-theme="aurora"] .rail-label,
+html[data-theme="aurora"] .eyebrow {
   color: #ff9c9e !important;
+}
+html[data-theme="aurora"] .news-hub,
+html[data-theme="aurora"] .news-card,
+html[data-theme="aurora"] .balance-card,
+html[data-theme="aurora"] .card,
+html[data-theme="aurora"] .side-rail,
+html[data-theme="aurora"] .rail-btn,
+html[data-theme="aurora"] .btn-inbox,
+html[data-theme="aurora"] .hamburger-btn,
+html[data-theme="aurora"] .extra-modal-box,
+html[data-theme="aurora"] [class*="modal-box"],
+html[data-theme="aurora"] [class*="modal-content"] {
+  border-color: rgba(210, 75, 80, 0.42) !important;
+}
+html[data-theme="aurora"] .extra-modal-box,
+html[data-theme="aurora"] [class*="modal-box"],
+html[data-theme="aurora"] [class*="modal-content"] {
+  background: linear-gradient(180deg, #1b0e10 0%, #12090a 100%) !important;
 }
 
 /* --- TEMA SILVER: PRATA & ACO ESCOVADO --- */
@@ -1940,27 +1948,35 @@ html[data-theme="silver"] #btn-farm:hover,
 html[data-theme="silver"] #btn-mine:hover {
   background: linear-gradient(135deg, #6b798c 0%, #3a4556 100%) !important;
 }
-html[data-theme="silver"] .balance-card,
+html[data-theme="silver"] .hud-label,
+html[data-theme="silver"] .badge-label,
+html[data-theme="silver"] .news-hub-head h2,
+html[data-theme="silver"] .news-read,
+html[data-theme="silver"] .rail-label,
+html[data-theme="silver"] .eyebrow {
+  color: #c8d6ea !important;
+}
+html[data-theme="silver"] .news-hub,
 html[data-theme="silver"] .news-card,
+html[data-theme="silver"] .balance-card,
 html[data-theme="silver"] .card,
-html[data-theme="silver"] .dock-btn,
-html[data-theme="silver"] .side-btn,
+html[data-theme="silver"] .side-rail,
+html[data-theme="silver"] .rail-btn,
 html[data-theme="silver"] .btn-inbox,
-html[data-theme="silver"] .hamburger-btn {
-  border-color: rgba(210, 222, 238, 0.35) !important;
+html[data-theme="silver"] .hamburger-btn,
+html[data-theme="silver"] .extra-modal-box,
+html[data-theme="silver"] [class*="modal-box"],
+html[data-theme="silver"] [class*="modal-content"] {
+  border-color: rgba(205, 218, 236, 0.35) !important;
 }
-html[data-theme="silver"] .eyebrow,
-html[data-theme="silver"] .news-title,
-html[data-theme="silver"] .news-link,
-html[data-theme="silver"] #user-balance,
-html[data-theme="silver"] .balance-value,
-html[data-theme="silver"] h1,
-html[data-theme="silver"] h2 {
-  color: #dce6f5 !important;
+html[data-theme="silver"] .extra-modal-box,
+html[data-theme="silver"] [class*="modal-box"],
+html[data-theme="silver"] [class*="modal-content"] {
+  background: linear-gradient(180deg, #1a2029 0%, #11161d 100%) !important;
 }
-html[data-theme="silver"] svg,
-html[data-theme="silver"] .dock-btn,
-html[data-theme="silver"] .side-btn {
+html[data-theme="silver"] .rail-btn,
+html[data-theme="silver"] .rail-btn svg,
+html[data-theme="silver"] .side-rail svg {
   color: #dce6f5 !important;
   stroke: #dce6f5;
 }

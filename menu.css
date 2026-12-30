@@ -1790,9 +1790,7 @@ button[aria-label*="fechar"],
 }
 
 /* Bolinha vermelha de nova transferência no sininho */
-#btnInbox {
-  position: relative;
-}
+
 #btnInbox.has-unread::after {
   content: "";
   position: absolute;

@@ -495,16 +495,16 @@
     menu.id = "terras-popup-menu";
     menu.innerHTML = `
       <a href="./public/fazenda.html" class="terras-popup-item">
-        <span class="terras-emoji">🌾</span>
+        <span class="terras-emoji" style="display:flex;align-items:center;justify-content:center;color:#d4a84f;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><path d="M12 8c0-3 2.5-5 5-5 0 3-2.5 5-5 5Z"/><path d="M12 8c0-3-2.5-5-5-5 0 3 2.5 5 5 5Z"/></svg></span>
         <span>FAZENDAS<span class="terras-sub">Colheitas e produção</span></span>
       </a>
       <a href="./public/mina.html" class="terras-popup-item">
-        <span class="terras-emoji">⛏️</span>
+        <span class="terras-emoji" style="display:flex;align-items:center;justify-content:center;color:#d4a84f;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 9.5 3 21"/><path d="M18 3a9 9 0 0 0-9 9"/><path d="M21 6a12 12 0 0 0-12 12"/><path d="m14 5 5 5"/></svg></span>
         <span>MINAS<span class="terras-sub">Extração e minérios</span></span>
       </a>
       <a href="./mapa.html" class="terras-popup-item">
-        <span class="terras-emoji">🗺️</span>
-        <span>CLAREIRAS<span class="terras-sub">Fazendas &amp; Terras Raras</span></span>
+        <span class="terras-emoji" style="display:flex;align-items:center;justify-content:center;color:#d4a84f;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></span>
+        <span>PROPRIEDADES À VENDA<span class="terras-sub">Fazendas &amp; Terras Raras</span></span>
       </a>
     `;
 

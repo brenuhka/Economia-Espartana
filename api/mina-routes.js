@@ -135,7 +135,12 @@ module.exports = function criarRotasMina(db) {
 
       const prop = await obterMinaReal(minaId);
       const disponivel = prop ? ehDisponivel(prop.owner) : false;
-      const eDono = prop ? String(prop.owner || '').toLowerCase() === String(user.username).toLowerCase() : false;
+      const eDono = Boolean(
+        prop && user && (
+          (prop.owner_id !== null && prop.owner_id !== undefined && Number(prop.owner_id) === Number(user.id)) ||
+          ((prop.owner_id === null || prop.owner_id === undefined) && String(prop.owner || '').toLowerCase() === String(user.username).toLowerCase())
+        )
+      );
 
       res.json({
         ok: true,
@@ -208,8 +213,8 @@ module.exports = function criarRotasMina(db) {
       const ownerName = String(user.username);
 
       const existente = await db.execute({
-        sql: "SELECT id FROM inventory WHERE LOWER(owner) = LOWER(?) AND item_name = ? AND category = 'Minério' LIMIT 1",
-        args: [ownerName, drop.nome],
+        sql: "SELECT id FROM inventory WHERE (owner_id = ? OR (owner_id IS NULL AND LOWER(owner) = LOWER(?))) AND item_name = ? AND category = 'Minério' LIMIT 1",
+        args: [user.id, ownerName, drop.nome],
       });
 
       if (existente.rows.length > 0) {
@@ -219,8 +224,8 @@ module.exports = function criarRotasMina(db) {
         });
       } else {
         await db.execute({
-          sql: "INSERT INTO inventory (owner, item_name, category, description, quantity) VALUES (?, ?, 'Minério', ?, ?)",
-          args: [ownerName, drop.nome, descItem, drop.quantidade],
+          sql: "INSERT INTO inventory (owner, owner_id, item_name, category, description, quantity) VALUES (?, ?, ?, 'Minério', ?, ?)",
+          args: [ownerName, user.id, drop.nome, descItem, drop.quantidade],
         });
       }
 

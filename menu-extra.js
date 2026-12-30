@@ -528,5 +528,56 @@
     });
   })();
 
+
+  // Login via Discord + atualização automática de saldo (8s)
+  (function setupDiscordAuthAndLiveBalance() {
+    const API_BASE = "https://economia-espartana.onrender.com";
+
+    // Captura retorno #auth=... do OAuth2
+    if (window.location.hash && window.location.hash.startsWith("#auth=")) {
+      try {
+        const raw = decodeURIComponent(window.location.hash.slice(6));
+        const user = JSON.parse(raw);
+        if (user && user.discord_id) {
+          localStorage.setItem("discord_user", JSON.stringify(user));
+          localStorage.setItem("user", JSON.stringify(user));
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      } catch (_) {}
+    }
+
+    function getDiscordId() {
+      try {
+        const u = JSON.parse(localStorage.getItem("discord_user") || localStorage.getItem("user") || "{}");
+        return u.discord_id || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function refreshBalance() {
+      const discordId = getDiscordId();
+      if (!discordId) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/saldo/${encodeURIComponent(discordId)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (typeof data.balance === "number") {
+          const formatted = data.balance.toLocaleString("pt-BR");
+          const balEl = document.querySelector("#user-balance, .balance-value, [data-balance]");
+          if (balEl) balEl.textContent = `Dρ ${formatted}`;
+        }
+        const nameEl = document.querySelector("#user-name, .user-name, [data-username]");
+        if (nameEl && data.username) nameEl.textContent = data.username;
+      } catch (_) {}
+    }
+
+    refreshBalance();
+    setInterval(refreshBalance, 8000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshBalance();
+    });
+  })();
+
   syncBgOptions();
 })();

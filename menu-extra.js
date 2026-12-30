@@ -668,7 +668,7 @@
 
 // === SALDO EM TEMPO REAL + BOLINHA VERMELHA NO SININHO ===
 (function initLiveBalanceAndInboxDot() {
-  const API_BASE = window.API_BASE_URL || "https://tesouro-espartano.onrender.com";
+  const API_BASE = window.API_BASE_URL || "https://economia-espartana.onrender.com";
   const LAST_TX_KEY = "tme_last_seen_tx";
 
   function getSession() {

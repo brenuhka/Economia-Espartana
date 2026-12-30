@@ -641,6 +641,15 @@
     btnAdmin.title = user.username || "Perfil";
     btnAdmin.style.display = "inline-flex";
     btnAdmin.innerHTML = `<img class="top-user-avatar" src="${url}" alt="${user.username || "Avatar"}" />`;
+
+    // Impede que cidadãos comuns sejam levados para a página de admin ao clicar no avatar
+    btnAdmin.addEventListener("click", (e) => {
+      if (user.role !== "admin") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", applyAvatar);

@@ -1234,6 +1234,7 @@
 
   function closeModal() {
     if (!modalBackdrop.classList.contains('is-open')) return;
+    if (document.activeElement && modalBackdrop.contains(document.activeElement)) document.activeElement.blur();
     modalBackdrop.classList.remove('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'true');
     currentModalAction = null;

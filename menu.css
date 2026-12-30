@@ -1301,7 +1301,7 @@ main > *,
   }
 
   body {
-    display: flex !important;
+    display: flex;
     align-items: center !important;
     justify-content: center !important;
     margin: 0 !important;
@@ -1329,7 +1329,7 @@ main > *,
   }
 
   body {
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     justify-content: center !important;
     padding-top: 50px !important;
@@ -1407,7 +1407,7 @@ main > *,
     position: fixed !important;
     inset: 0 !important;
     padding: 14px 12px 108px 12px !important;
-    display: flex !important;
+    display: flex;
     align-items: center !important;
     justify-content: center !important;
     box-sizing: border-box !important;
@@ -1432,7 +1432,7 @@ main > *,
   [class*="modal-content"],
   [class*="modal-card"],
   .extra-modal-box {
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     overflow: hidden !important;
   }
@@ -1499,7 +1499,7 @@ main > *,
 button[aria-label*="Fechar"],
 button[aria-label*="fechar"],
 .extra-modal-close {
-  display: flex !important;
+  display: flex;
   align-items: center !important;
   justify-content: center !important;
   padding: 0 !important;
@@ -1550,7 +1550,7 @@ button[aria-label*="fechar"],
     max-width: 400px !important;
     margin: 0 auto !important;
     padding: 58px 12px 92px 12px !important;
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     justify-content: flex-start !important;
     gap: 10px !important;
@@ -1569,7 +1569,7 @@ button[aria-label*="fechar"],
     min-height: 0 !important;
     height: auto !important;
     max-height: 220px !important;
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     overflow: hidden !important;
     padding: 12px !important;
@@ -1770,7 +1770,7 @@ button[aria-label*="fechar"],
     min-height: calc(100vh / 1.25) !important;
     margin: 0 !important;
     padding: 0 !important;
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     justify-content: center !important;
     align-items: center !important;
@@ -1827,7 +1827,7 @@ button[aria-label*="fechar"],
     height: 100vh !important;
     max-width: none !important;
     max-height: none !important;
-    display: flex !important;
+    display: flex;
     align-items: center !important;
     justify-content: center !important;
     zoom: calc(1 / 1.25);

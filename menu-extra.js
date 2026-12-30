@@ -314,6 +314,10 @@
       <div class="extra-modal-top">
         <h2>MAPA PROVINCIAL — IMPÉRIO ESPARTANO</h2>
         <button class="extra-close-btn" data-close>✕</button>
+        <button type="button" class="bg-option" data-bg="silver" onclick="localStorage.setItem(tme_bg,silver);location.reload();">
+          <strong>Prata &amp; Aço Escovado</strong>
+          <span>Malha quadriculada interativa ao cursor</span>
+        </button>
       </div>
       <img src="./assets/mapa-provincial.jpg" alt="Divisão Provincial do Império Espartano" class="map-img" />
     </div>

@@ -1811,3 +1811,62 @@ button[aria-label*="fechar"],
 .balance-pulse {
   animation: tmeBalancePulse 0.9s ease;
 }
+
+/* Fix modais centralizados com zoom no desktop */
+@media (min-width: 1024px) {
+  .modal-overlay,
+  .modal-backdrop,
+  .inbox-overlay,
+  .config-overlay,
+  [class*="modal-overlay"],
+  [class*="modal-backdrop"] {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    zoom: calc(1 / 1.25);
+  }
+}
+@media (min-width: 1280px) {
+  .modal-overlay,
+  .modal-backdrop,
+  .inbox-overlay,
+  .config-overlay,
+  [class*="modal-overlay"],
+  [class*="modal-backdrop"] {
+    zoom: calc(1 / 1.35);
+  }
+}
+
+/* Loja mais compacta no mobile */
+@media (max-width: 600px) {
+  .modal-body,
+  #modal-body {
+    padding: 0.65rem 0.85rem !important;
+    gap: 0.5rem !important;
+  }
+  .shop-tabs,
+  .market-tabs,
+  .subtabs {
+    gap: 0.35rem !important;
+    margin-bottom: 0.4rem !important;
+  }
+  .shop-tabs button,
+  .market-tabs button,
+  .subtabs button {
+    padding: 0.45rem 0.55rem !important;
+    font-size: 0.72rem !important;
+    line-height: 1.15 !important;
+  }
+  .inflation-box,
+  .inflation-card {
+    padding: 0.55rem 0.75rem !important;
+    margin-bottom: 0.45rem !important;
+  }
+}

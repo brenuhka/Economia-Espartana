@@ -1638,3 +1638,33 @@ button[aria-label*="fechar"],
     padding-bottom: 245px !important;
   }
 }
+
+/* === POLIMENTO FINAL MOBILE === */
+@media (max-width: 768px) {
+  /* 1. Dock: evita cortar "TRANSFERIR" */
+  .dock a,
+  .dock button,
+  .bottom-dock a,
+  .bottom-dock button,
+  [class*="dock"] a,
+  [class*="dock"] button {
+    font-size: 0.6rem !important;
+    letter-spacing: 0.02em !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 2. Botão Clareiras em uma linha só */
+  #btn-map {
+    font-size: 0.72rem !important;
+    white-space: nowrap !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  /* 3. Topo: mais respiro acima do título para os botões flutuantes não encavalarem */
+  .terminal-shell {
+    padding-top: 68px !important;
+  }
+}

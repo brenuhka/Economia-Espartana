@@ -1638,6 +1638,7 @@ app.use("/api/push", pushModulo.router);
         username: user.username,
         balance: user.balance,
         role: user.role,
+        token: signToken(publicUser(user)),
       }));
       res.redirect(`${frontendUrl}/menu.html#auth=${payload}`);
     } catch (err) {
@@ -1769,6 +1770,7 @@ initDb()
         username: user.username,
         balance: user.balance,
         role: user.role,
+        token: signToken(publicUser(user)),
       }));
       res.redirect(`${frontendUrl}/menu.html#auth=${payload}`);
     } catch (err) {

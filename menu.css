@@ -1565,10 +1565,10 @@ button[aria-label*="fechar"],
 
   /* Caixa de NOTÍCIA ocupa exatamente o espaço restante com scroll só interno */
   .news-hub {
-    flex: 1 1 auto !important;
+    flex: 0 0 auto !important;
     min-height: 0 !important;
     height: auto !important;
-    max-height: 100% !important;
+    max-height: 220px !important;
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;

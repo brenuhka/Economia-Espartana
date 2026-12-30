@@ -401,8 +401,60 @@
   })();
 
 
-  // Injeta o botão "Notícias" no menu hambúrguer acima de Configurações
-  (function injectNewsMenuItem() {
+  // Cria a aba/modal de Notícias e liga ao botão NOTÍCIAS do menu hambúrguer
+  (function setupNoticiasModal() {
+    function openNoticiasModal() {
+      let modal = document.getElementById("noticias-extra-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "noticias-extra-modal";
+        modal.className = "extra-modal-backdrop";
+        modal.innerHTML = `
+          <div class="extra-modal-box" role="dialog" aria-modal="true" aria-label="Notícias do Império" style="background: #14100b; border: 1px solid rgba(212,168,79,0.45); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; width: 100%; max-width: 420px; max-height: calc(100dvh - 32px);">
+            <header class="modal-header" style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid rgba(212,168,79,0.25); flex-shrink:0;">
+              <div>
+                <p class="modal-kicker" style="margin:0; font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:#d4a84f;">Portal do Império</p>
+                <h2 style="margin:2px 0 0 0; font-size:1.15rem; color:#f4ead5;">NOTÍCIAS</h2>
+              </div>
+              <button type="button" class="modal-close extra-modal-close" aria-label="Fechar notícias" style="width:36px; height:36px; background:rgba(255,255,255,0.06); border:1px solid rgba(212,168,79,0.35); border-radius:8px; color:#f4ead5; font-size:1.3rem; cursor:pointer;">&times;</button>
+            </header>
+            <div id="noticias-modal-body" style="padding:14px 16px; overflow-y:auto; flex:1 1 auto; min-height:0;"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal || e.target.closest(".extra-modal-close")) {
+            modal.classList.remove("open");
+            modal.style.display = "none";
+          }
+        });
+      }
+
+      const body = modal.querySelector("#noticias-modal-body");
+      const hub = document.querySelector(".news-hub");
+      if (hub && body) {
+        const clone = hub.cloneNode(true);
+        const head = clone.querySelector(".news-hub-head");
+        if (head) head.remove();
+        clone.style.height = "auto";
+        clone.style.maxHeight = "none";
+        clone.style.overflow = "visible";
+        clone.style.border = "none";
+        clone.style.padding = "0";
+        clone.style.margin = "0";
+        clone.style.background = "transparent";
+        body.innerHTML = clone.innerHTML.trim() || "<p style='color:#b8ad96;'>Nenhuma notícia disponível no momento.</p>";
+      } else if (body) {
+        body.innerHTML = "<p style='color:#b8ad96;'>Nenhuma notícia disponível no momento.</p>";
+      }
+
+      modal.style.display = "flex";
+      modal.style.alignItems = "center";
+      modal.style.justifyContent = "center";
+      modal.classList.add("open");
+    }
+
     if (document.getElementById("drawer-btn-noticias")) return;
     const allBtns = Array.from(document.querySelectorAll("button, a"));
     const configBtn = allBtns.find((el) =>
@@ -417,10 +469,12 @@
     btn.innerHTML = configBtn.innerHTML.includes("svg")
       ? configBtn.innerHTML.replace(/Configura[^<]*/i, "NOTÍCIAS")
       : "NOTÍCIAS";
+
     btn.addEventListener("click", () => {
-      const trigger = document.querySelector("[data-action='noticias']");
-      if (trigger) trigger.click();
-      else if (typeof window.openActionModal === "function") window.openActionModal("noticias");
+      // Fecha o menu hambúrguer se estiver aberto
+      const drawer = document.querySelector(".drawer.open, .menu-drawer.open, [class*='drawer'].open");
+      if (drawer) drawer.classList.remove("open");
+      openNoticiasModal();
     });
 
     configBtn.parentElement.insertBefore(btn, configBtn);

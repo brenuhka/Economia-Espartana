@@ -58,6 +58,14 @@ module.exports = function criarRotasFazenda(db) {
     return DONOS_DISPONIVEIS.has(norm);
   }
 
+  function ehDono(prop, user) {
+    if (!prop || !user) return false;
+    if (prop.owner_id !== null && prop.owner_id !== undefined) {
+      return Number(prop.owner_id) === Number(user.id);
+    }
+    return String(prop.owner || '').toLowerCase() === String(user.username).toLowerCase();
+  }
+
   async function obterUsuario(req) {
     const auth = req.headers.authorization || '';
     if (auth.startsWith('Bearer ')) {
@@ -208,8 +216,8 @@ module.exports = function criarRotasFazenda(db) {
       if (!ok) return res.status(400).json({ erro: `Saldo insuficiente. Necessário ${preco.toFixed(2)} Dρ.` });
 
       await db.execute({
-        sql: 'UPDATE properties SET owner = ? WHERE id = ?',
-        args: [user.username, prop.id],
+        sql: 'UPDATE properties SET owner = ?, owner_id = ? WHERE id = ?',
+        args: [user.username, user.id, prop.id],
       });
 
       res.json({
@@ -229,7 +237,7 @@ module.exports = function criarRotasFazenda(db) {
 
       const fId = Number(req.body.fazenda_id || 1);
       const prop = await obterFazendaReal(fId);
-      if (!prop || String(prop.owner || '').toLowerCase() !== String(user.username).toLowerCase()) {
+      if (!ehDono(prop, user)) {
         return res.status(403).json({ erro: 'Você não é o dono desta fazenda.' });
       }
 
@@ -282,7 +290,7 @@ module.exports = function criarRotasFazenda(db) {
 
       const fId = Number(req.body.fazenda_id || 1);
       const prop = await obterFazendaReal(fId);
-      if (!prop || String(prop.owner || '').toLowerCase() !== String(user.username).toLowerCase()) {
+      if (!ehDono(prop, user)) {
         return res.status(403).json({ erro: 'Você não é o dono desta fazenda.' });
       }
 
@@ -321,7 +329,7 @@ module.exports = function criarRotasFazenda(db) {
 
       const fId = Number(req.body.fazenda_id || 1);
       const prop = await obterFazendaReal(fId);
-      if (!prop || String(prop.owner || '').toLowerCase() !== String(user.username).toLowerCase()) {
+      if (!ehDono(prop, user)) {
         return res.status(403).json({ erro: 'Você não é o dono desta fazenda.' });
       }
 
@@ -361,7 +369,7 @@ module.exports = function criarRotasFazenda(db) {
 
       const fId = Number(req.body.fazenda_id || 1);
       const prop = await obterFazendaReal(fId);
-      if (!prop || String(prop.owner || '').toLowerCase() !== String(user.username).toLowerCase()) {
+      if (!ehDono(prop, user)) {
         return res.status(403).json({ erro: 'Você não é o dono desta fazenda.' });
       }
 
@@ -403,8 +411,8 @@ module.exports = function criarRotasFazenda(db) {
       const ownerName = String(user.username);
 
       const existente = await db.execute({
-        sql: "SELECT id FROM inventory WHERE LOWER(owner) = LOWER(?) AND item_name = ? AND category = 'Agrícola' LIMIT 1",
-        args: [ownerName, nomeItem],
+        sql: "SELECT id FROM inventory WHERE (owner_id = ? OR (owner_id IS NULL AND LOWER(owner) = LOWER(?))) AND item_name = ? AND category = 'Agrícola' LIMIT 1",
+        args: [user.id, ownerName, nomeItem],
       });
 
       if (existente.rows.length > 0) {
@@ -414,8 +422,8 @@ module.exports = function criarRotasFazenda(db) {
         });
       } else {
         await db.execute({
-          sql: "INSERT INTO inventory (owner, item_name, category, description, quantity) VALUES (?, ?, 'Agrícola', ?, ?)",
-          args: [ownerName, nomeItem, descItem, qtdColhida],
+          sql: "INSERT INTO inventory (owner, owner_id, item_name, category, description, quantity) VALUES (?, ?, ?, 'Agrícola', ?, ?)",
+          args: [ownerName, user.id, nomeItem, descItem, qtdColhida],
         });
       }
 
@@ -438,8 +446,8 @@ module.exports = function criarRotasFazenda(db) {
       if (!user) return res.status(401).json({ erro: 'Faça login para ver o inventário.' });
 
       const result = await db.execute({
-        sql: "SELECT id AS item_id, item_name AS nome, category AS categoria, quantity AS quantidade, description FROM inventory WHERE LOWER(owner) = LOWER(?) AND category = 'Agrícola' AND quantity > 0",
-        args: [String(user.username)],
+        sql: "SELECT id AS item_id, item_name AS nome, category AS categoria, quantity AS quantidade, description FROM inventory WHERE (owner_id = ? OR (owner_id IS NULL AND LOWER(owner) = LOWER(?))) AND category = 'Agrícola' AND quantity > 0",
+        args: [user.id, String(user.username)],
       });
 
       const itens = result.rows.map(r => {
@@ -470,8 +478,8 @@ module.exports = function criarRotasFazenda(db) {
       if (!invId || qtd <= 0) return res.status(400).json({ erro: 'Informe o item e uma quantidade válida.' });
 
       const result = await db.execute({
-        sql: "SELECT * FROM inventory WHERE id = ? AND LOWER(owner) = LOWER(?) AND category = 'Agrícola'",
-        args: [invId, String(user.username)],
+        sql: "SELECT * FROM inventory WHERE id = ? AND (owner_id = ? OR (owner_id IS NULL AND LOWER(owner) = LOWER(?))) AND category = 'Agrícola'",
+        args: [invId, user.id, String(user.username)],
       });
       const item = result.rows[0];
       if (!item || Number(item.quantity) < qtd) {

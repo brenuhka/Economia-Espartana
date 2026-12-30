@@ -151,8 +151,6 @@
   </div>
 
   <div class="fade-layer" id="fade-layer" aria-hidden="true"></div>
-
-  <script src="./bg-canvas.js"></script>
   <script src="./menu-extra.js"></script>
   <script src="./menu.js"></script>
 <script>
@@ -311,8 +309,6 @@
       }
     }
   </script>
-  <script src="./aurora-bg.js"></script>
-  <script src="./silver-bg.js"></script>
 <script>
   window.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => {
@@ -322,5 +318,14 @@
     }, 300);
   });
 </script>
+  <script>
+    (function () {
+      var bg = localStorage.getItem("tme_bg_theme") || "classic";
+      var map = { classic: "./bg-canvas.js", aurora: "./aurora-bg.js", silver: "./silver-bg.js" };
+      var s = document.createElement("script");
+      s.src = map[bg] || map.classic;
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>

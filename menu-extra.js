@@ -302,7 +302,7 @@
         </div>
         <span class="bg-badge"></span>
       </div>
-      <div class="bg-option" data-bg="silver" onclick="localStorage.setItem('tme_bg','silver');location.reload();">
+      <div class="bg-option" data-bg="silver">
         <div>
           <strong>Prata &amp; Aço Escovado</strong>
           <span>Malha quadriculada interativa ao cursor</span>
@@ -372,7 +372,7 @@
   cfgModal.querySelectorAll(".bg-option").forEach((opt) => {
     opt.addEventListener("click", () => {
       const theme = opt.dataset.bg;
-      localStorage.setItem("tme_bg_theme", theme);
+      localStorage.setItem("tme_bg_theme", theme); localStorage.setItem("tme_bg", theme); location.reload();
       syncBgOptions();
       window.dispatchEvent(new CustomEvent("tme-bg-change", { detail: { theme } }));
     });

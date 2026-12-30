@@ -1530,208 +1530,190 @@ button[aria-label*="fechar"],
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
 }
-
-/* === ESPACO CLAREIRAS ACIMA DO DOCK === */
+/* === APP MOBILE TRAVADO + MENU TERRAS === */
 @media (max-width: 768px) {
-  .terminal-shell {
-    padding-bottom: 110px !important;
-  }
-}
-
-/* === CAIXA FIXA DE NOTICIAS === */
-.news-hub {
-  display: flex !important;
-  flex-direction: column !important;
-  height: 260px !important;
-  max-height: 260px !important;
-  overflow: hidden !important;
-}
-
-.news-hub-head {
-  flex-shrink: 0 !important;
-  padding-bottom: 8px !important;
-  margin-bottom: 8px !important;
-  border-bottom: 1px solid rgba(212, 168, 79, 0.2) !important;
-}
-
-.news-hub-head h2 {
-  margin: 0 !important;
-  font-size: 1.05rem !important;
-}
-
-.news-hub > :not(.news-hub-head) {
-  overflow-y: auto !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-}
-
-/* === LAYOUT MAIS ESTREITO MOBILE === */
-@media (max-width: 768px) {
-  /* Conteúdo principal um pouco mais estreito e com mais margem lateral */
-  .terminal-shell {
-    max-width: 390px !important;
-    margin: 0 auto !important;
-    padding-left: 10px !important;
-    padding-right: 10px !important;
-  }
-
-  /* Gaveta do menu hambúrguer mais compacta */
-  .drawer,
-  .menu-drawer,
-  [class*="drawer"] {
-    width: 220px !important;
-    max-width: 70vw !important;
-  }
-
-  /* Modais mais estreitos */
-  .extra-modal-box,
-  [class*="modal-box"],
-  [class*="modal-content"],
-  [class*="modal-card"],
-  [class*="modal"] > div {
-    max-width: 380px !important;
-  }
-}
-
-/* === CALCO DEFINITIVO DO DOCK === */
-@media (max-width: 768px) {
-  .terminal-shell {
-    height: auto !important;
-    min-height: 100dvh !important;
-    padding-bottom: calc(130px + env(safe-area-inset-bottom)) !important;
-  }
-
-  .terminal-shell::after {
-    content: "";
-    display: block;
-    width: 100%;
-    height: 100px;
-    flex-shrink: 0;
-  }
-}
-/* === TERMINAL FOOTER FIXO ACIMA DO DOCK === */
-@media (max-width: 768px) {
-  /* Prende Fazendas, Minas e Clareiras logo acima do dock */
-  .terminal-footer {
-    position: fixed !important;
-    bottom: 92px !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    width: calc(100% - 20px) !important;
-    max-width: 390px !important;
-    z-index: 900 !important;
+  /* Trava o scroll da página igual app nativo */
+  html, body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
     margin: 0 !important;
-    padding: 10px 0 8px 0 !important;
-    background: linear-gradient(to top, rgba(10, 7, 4, 0.96) 75%, rgba(10, 7, 4, 0)) !important;
+    padding: 0 !important;
   }
 
-  /* Impede a caixa de NOTÍCIA de ser esmagada pelo flex */
-  .news-hub {
-    flex-shrink: 0 !important;
-    height: 280px !important;
-    min-height: 280px !important;
-    max-height: 280px !important;
-  }
-
-  /* Espaço de rolagem para o fim do conteúdo não ficar atrás dos botões fixos */
+  /* Conteúdo fixo no centro/topo sem cortar nada */
   .terminal-shell {
-    padding-bottom: 245px !important;
-  }
-}
-
-/* === POLIMENTO FINAL MOBILE === */
-@media (max-width: 768px) {
-  /* 1. Dock: evita cortar "TRANSFERIR" */
-  .dock a,
-  .dock button,
-  .bottom-dock a,
-  .bottom-dock button,
-  [class*="dock"] a,
-  [class*="dock"] button {
-    font-size: 0.6rem !important;
-    letter-spacing: 0.02em !important;
-    padding-left: 2px !important;
-    padding-right: 2px !important;
-    white-space: nowrap !important;
-  }
-
-  /* 2. Botão Clareiras em uma linha só */
-  #btn-map {
-    font-size: 0.72rem !important;
-    white-space: nowrap !important;
-    padding-left: 8px !important;
-    padding-right: 8px !important;
-  }
-
-  /* 3. Topo: mais respiro acima do título para os botões flutuantes não encavalarem */
-  .terminal-shell {
-    padding-top: 68px !important;
-  }
-}
-
-/* === LAYOUT COMPACTO MOBILE === */
-@media (max-width: 768px) {
-  /* Reduz espaço entre os blocos principais */
-  .terminal-shell {
-    gap: 10px !important;
-    padding-top: 58px !important;
-    padding-bottom: 215px !important;
-  }
-
-  /* Compacta o card de Cidadão Logado / Saldo */
-  .terminal-shell > section,
-  .terminal-shell > div:not(.terminal-footer) {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-  }
-
-  /* Compacta a caixa NOTÍCIA e tira a sobra embaixo do card */
-  .news-hub {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: 230px !important;
-    padding: 12px !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-  }
-
-  .news-hub-head {
-    padding-bottom: 6px !important;
-    margin-bottom: 6px !important;
-  }
-
-  /* Aproxima Fazendas/Minas/Clareiras do dock e diminui o vão entre eles */
-  .terminal-footer {
-    bottom: 84px !important;
-    padding: 6px 0 4px 0 !important;
-    gap: 8px !important;
-  }
-
-  .grid-fazenda-mina {
-    gap: 8px !important;
-    margin-bottom: 6px !important;
-  }
-
-  .footer-btn {
-    padding-top: 10px !important;
-    padding-bottom: 10px !important;
-  }
-}
-
-/* === FIX TOPO CORTADO === */
-@media (max-width: 768px) {
-  html,
-  body,
-  .terminal-shell {
+    position: relative !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    max-width: 400px !important;
+    margin: 0 auto !important;
+    padding: 58px 12px 92px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
     justify-content: flex-start !important;
-    align-items: center !important;
+    gap: 10px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Esconde os 3 botões antigos no mobile (agora ficam no menu do dock) */
+  .terminal-footer {
+    display: none !important;
+  }
+
+  /* Caixa de NOTÍCIA ocupa exatamente o espaço restante com scroll só interno */
+  .news-hub {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     height: auto !important;
-    min-height: 100dvh !important;
+    max-height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 12px !important;
+    margin: 0 !important;
+  }
+
+  .news-hub > :not(.news-hub-head) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     overflow-y: auto !important;
   }
 
-  .terminal-shell {
-    margin-top: 0 !important;
-    padding-top: 64px !important;
+  /* Dock mais limpo e sem cortar "TRANSFERIR" */
+  .dock a, .dock button,
+  .bottom-dock a, .bottom-dock button,
+  [class*="dock"] a, [class*="dock"] button {
+    font-size: 0.56rem !important;
+    letter-spacing: 0.01em !important;
+    padding-left: 1px !important;
+    padding-right: 1px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Aba flutuante em cima do botão LOJA */
+  #terras-dock-tab {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 78px;
+    z-index: 950;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 16px 4px;
+    background: linear-gradient(180deg, #2a2013 0%, #14100b 100%);
+    border: 1px solid rgba(212, 168, 79, 0.55);
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    color: #f4ead5;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.45);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+
+  #terras-dock-tab:active {
+    transform: translateX(-50%) scale(0.95);
+  }
+
+  #terras-dock-tab .tab-arrow {
+    display: inline-block;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  #terras-dock-tab.open .tab-arrow {
+    transform: rotate(180deg);
+  }
+
+  /* Menu popup estilo Windows acima do dock */
+  #terras-popup-menu {
+    position: fixed;
+    left: 50%;
+    bottom: 108px;
+    z-index: 960;
+    width: calc(100% - 32px);
+    max-width: 340px;
+    padding: 10px;
+    background: rgba(20, 16, 11, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(212, 168, 79, 0.5);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 18px) scale(0.92);
+    transform-origin: bottom center;
+    transition: opacity 0.24s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  #terras-popup-menu.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .terras-popup-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, rgba(212, 168, 79, 0.14) 0%, rgba(212, 168, 79, 0.04) 100%);
+    border: 1px solid rgba(212, 168, 79, 0.28);
+    color: #f4ead5;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+  }
+
+  #terras-popup-menu.open .terras-popup-item {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  #terras-popup-menu.open .terras-popup-item:nth-child(1) { transition-delay: 0.04s; }
+  #terras-popup-menu.open .terras-popup-item:nth-child(2) { transition-delay: 0.09s; }
+  #terras-popup-menu.open .terras-popup-item:nth-child(3) { transition-delay: 0.14s; }
+
+  .terras-popup-item:active {
+    background: rgba(212, 168, 79, 0.28);
+    transform: scale(0.97);
+  }
+
+  .terras-emoji {
+    font-size: 1.25rem;
+    width: 30px;
+    text-align: center;
+  }
+
+  .terras-sub {
+    display: block;
+    font-size: 0.66rem;
+    font-weight: 400;
+    color: #b8ad96;
+    letter-spacing: 0.02em;
+    margin-top: 1px;
+  }
+}
+
+/* No desktop esconde a aba e o popup mobile */
+@media (min-width: 769px) {
+  #terras-dock-tab,
+  #terras-popup-menu {
+    display: none !important;
   }
 }

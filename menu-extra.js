@@ -480,5 +480,53 @@
     configBtn.parentElement.insertBefore(btn, configBtn);
   })();
 
+
+  // Aba e menu flutuante de Terras (estilo menu Iniciar) acima do botão Loja no mobile
+  (function setupTerrasDockMenu() {
+    if (document.getElementById("terras-dock-tab")) return;
+
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.id = "terras-dock-tab";
+    tab.setAttribute("aria-expanded", "false");
+    tab.innerHTML = "<span class='tab-arrow'>▲</span> TERRAS";
+
+    const menu = document.createElement("div");
+    menu.id = "terras-popup-menu";
+    menu.innerHTML = `
+      <a href="./public/fazenda.html" class="terras-popup-item">
+        <span class="terras-emoji">🌾</span>
+        <span>FAZENDAS<span class="terras-sub">Colheitas e produção</span></span>
+      </a>
+      <a href="./public/mina.html" class="terras-popup-item">
+        <span class="terras-emoji">⛏️</span>
+        <span>MINAS<span class="terras-sub">Extração e minérios</span></span>
+      </a>
+      <a href="./mapa.html" class="terras-popup-item">
+        <span class="terras-emoji">🗺️</span>
+        <span>CLAREIRAS<span class="terras-sub">Fazendas &amp; Terras Raras</span></span>
+      </a>
+    `;
+
+    document.body.appendChild(tab);
+    document.body.appendChild(menu);
+
+    function toggle(force) {
+      const open = typeof force === "boolean" ? force : !menu.classList.contains("open");
+      menu.classList.toggle("open", open);
+      tab.classList.toggle("open", open);
+      tab.setAttribute("aria-expanded", String(open));
+    }
+
+    tab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggle();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.contains(e.target) && e.target !== tab) toggle(false);
+    });
+  })();
+
   syncBgOptions();
 })();

@@ -1870,3 +1870,21 @@ button[aria-label*="fechar"],
     margin-bottom: 0.45rem !important;
   }
 }
+
+/* Fix canvas centralizado com zoom no desktop */
+@media (min-width: 1024px) {
+  #bg-canvas,
+  #tme-silver-canvas {
+    zoom: calc(1 / 1.25) !important;
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+}
+@media (min-width: 1280px) {
+  #bg-canvas,
+  #tme-silver-canvas {
+    zoom: calc(1 / 1.35) !important;
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+}

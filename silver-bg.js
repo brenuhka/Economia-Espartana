@@ -13,6 +13,11 @@
     zIndex: "0",
     pointerEvents: "none",
   });
+  const oldBg = document.getElementById("bg-canvas");
+  if (oldBg) oldBg.style.display = "none";
+  if (!location.pathname.includes("preview-silver")) {
+    document.body.style.background = "radial-gradient(circle at 50% 35%, #232a34 0%, #141920 55%, #0c0f14 100%)";
+  }
   document.body.prepend(canvas);
 
   const ctx = canvas.getContext("2d");

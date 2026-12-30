@@ -1,3 +1,19 @@
+// === EXPIRA SESSAO ANTIGA UMA UNICA VEZ ===
+(function forceSingleRelogin() {
+  const AUTH_MIGRATION_VERSION = "discord_v1";
+  if (localStorage.getItem("auth_version") !== AUTH_MIGRATION_VERSION) {
+    // Se acabou de voltar do Discord com #auth=..., só marca a versão e deixa entrar
+    if (window.location.hash && window.location.hash.startsWith("#auth=")) {
+      localStorage.setItem("auth_version", AUTH_MIGRATION_VERSION);
+      return;
+    }
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem("auth_version", AUTH_MIGRATION_VERSION);
+    window.location.replace("index.html");
+  }
+})();
+
 (function () {
   if (document.getElementById("btn-hamburger")) return;
 

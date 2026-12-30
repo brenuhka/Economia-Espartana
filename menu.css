@@ -1721,3 +1721,6 @@ button[aria-label*="fechar"],
 /* Fix cabeçalho cortado e scroll interno no modal (mobile) */
 .modal-header { flex-shrink: 0; }
 .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* Impede que barras, abas e botões sejam esmagados dentro do modal-body */
+.modal-body > * { flex-shrink: 0; }

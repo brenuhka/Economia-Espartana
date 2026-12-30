@@ -1548,6 +1548,118 @@ const pushModulo = require("./push-routes")(db);
 app.locals.push = pushModulo;
 app.use("/api/push", pushModulo.router);
 
+
+// === DISCORD OAUTH2 + SALDO AO VIVO ===
+(function setupDiscordOAuth() {
+  async function ensureDiscordColumn() {
+    try {
+      await db.execute("ALTER TABLE users ADD COLUMN discord_id TEXT");
+      console.log("Coluna discord_id criada no Turso!");
+    } catch (err) {
+      if (!/duplicate column/i.test(err.message || "")) {
+        console.error("Erro ao verificar coluna discord_id:", err.message);
+      }
+    }
+  }
+  ensureDiscordColumn();
+
+  // Bloqueia cadastro manual antigo
+  app.post(["/api/register", "/register", "/api/signup", "/signup", "/api/cadastro", "/cadastro"], (req, res) => {
+    return res.status(403).json({ error: "Cadastro manual desativado. Entre com o Discord." });
+  });
+
+  app.get("/auth/discord", (req, res) => {
+    const params = new URLSearchParams({
+      client_id: process.env.DISCORD_CLIENT_ID,
+      redirect_uri: process.env.DISCORD_REDIRECT_URI,
+      response_type: "code",
+      scope: "identify",
+    });
+    res.redirect(`https://discord.com/api/oauth2/authorize?${params.toString()}`);
+  });
+
+  app.get("/auth/discord/callback", async (req, res) => {
+    const { code } = req.query;
+    const frontendUrl = process.env.FRONTEND_URL || "https://tesouro-espartano.github.io";
+    if (!code) return res.redirect(`${frontendUrl}/index.html?erro=discord_sem_codigo`);
+
+    try {
+      const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: process.env.DISCORD_CLIENT_ID,
+          client_secret: process.env.DISCORD_CLIENT_SECRET,
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: process.env.DISCORD_REDIRECT_URI,
+        }),
+      });
+      const tokenData = await tokenRes.json();
+      if (!tokenData.access_token) {
+        return res.redirect(`${frontendUrl}/index.html?erro=discord_token`);
+      }
+
+      const userRes = await fetch("https://discord.com/api/users/@me", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      });
+      const discordUser = await userRes.json();
+      const discordId = String(discordUser.id);
+      const displayName = discordUser.global_name || discordUser.username || `Cidadao_${discordId.slice(-4)}`;
+
+      let result = await db.execute({
+        sql: "SELECT id, username, balance, role, discord_id FROM users WHERE discord_id = ? LIMIT 1",
+        args: [discordId],
+      });
+
+      let user = result.rows[0];
+
+      if (!user) {
+        await db.execute({
+          sql: "INSERT INTO users (username, password_hash, balance, role, discord_id) VALUES (?, ?, 0, 'cidadao', ?)",
+          args: [displayName, `discord:${discordId}`, discordId],
+        });
+        result = await db.execute({
+          sql: "SELECT id, username, balance, role, discord_id FROM users WHERE discord_id = ? LIMIT 1",
+          args: [discordId],
+        });
+        user = result.rows[0];
+      } else if (user.username !== displayName) {
+        await db.execute({
+          sql: "UPDATE users SET username = ? WHERE discord_id = ?",
+          args: [displayName, discordId],
+        });
+        user.username = displayName;
+      }
+
+      const payload = encodeURIComponent(JSON.stringify({
+        id: user.id,
+        discord_id: user.discord_id,
+        username: user.username,
+        balance: user.balance,
+        role: user.role,
+      }));
+      res.redirect(`${frontendUrl}/menu.html#auth=${payload}`);
+    } catch (err) {
+      console.error("Erro no OAuth Discord:", err);
+      res.redirect(`${frontendUrl}/index.html?erro=discord_falha`);
+    }
+  });
+
+  app.get("/api/saldo/:discordId", async (req, res) => {
+    try {
+      const result = await db.execute({
+        sql: "SELECT id, username, balance, role FROM users WHERE discord_id = ? LIMIT 1",
+        args: [String(req.params.discordId)],
+      });
+      if (!result.rows[0]) return res.status(404).json({ error: "Conta não encontrada" });
+      res.json(result.rows[0]);
+    } catch (err) {
+      res.status(500).json({ error: "Erro ao consultar saldo" });
+    }
+  });
+})();
+
 app.use((_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });
 });

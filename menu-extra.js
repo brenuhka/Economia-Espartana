@@ -1,3 +1,10 @@
+
+// === TEMA DINAMICO (CORES DO MENU CONFORME O FUNDO) ===
+(function applyTmeTheme() {
+  const bg = localStorage.getItem("tme_bg") || "classic";
+  document.documentElement.setAttribute("data-theme", bg);
+})();
+
 // === CAPTURA LOGIN DISCORD + EXPIRACAO UNICA ===
 (function bootstrapDiscordAuth() {
   const AUTH_MIGRATION_VERSION = "discord_v1";

@@ -1,5 +1,8 @@
-// === CAPTURA LOGIN DISCORD ===
-(function captureDiscordAuth() {
+// === CAPTURA LOGIN DISCORD + EXPIRACAO UNICA ===
+(function bootstrapDiscordAuth() {
+  const AUTH_MIGRATION_VERSION = "discord_v1";
+
+  // 1. Se acabou de voltar do Discord com #auth=..., salva TUDO (incluindo tme_*) e marca a versão
   if (window.location.hash && window.location.hash.startsWith("#auth=")) {
     try {
       const raw = decodeURIComponent(window.location.hash.slice(6));
@@ -18,9 +21,19 @@
         localStorage.setItem("tme_session", JSON.stringify(sessionObj));
         localStorage.setItem("tme_username", user.username || "");
         localStorage.setItem("tme_token", user.token || ("discord:" + user.discord_id));
+        localStorage.setItem("auth_version", AUTH_MIGRATION_VERSION);
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        return;
       }
     } catch (_) {}
+  }
+
+  // 2. Expiração única da sessão antiga (nunca mais roda depois de marcado)
+  if (localStorage.getItem("auth_version") !== AUTH_MIGRATION_VERSION) {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem("auth_version", AUTH_MIGRATION_VERSION);
+    window.location.replace("index.html");
   }
 })();
 

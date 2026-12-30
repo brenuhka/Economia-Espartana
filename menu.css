@@ -1609,3 +1609,29 @@ button[aria-label*="fechar"],
     flex-shrink: 0;
   }
 }
+
+/* === BOTOES FIXOS ACIMA DO DOCK === */
+@media (max-width: 768px) {
+  /* Prende a área de Fazendas, Minas e Clareiras logo acima do dock */
+  .actions-grid,
+  .main-actions,
+  .terminal-actions,
+  [class*="actions-grid"] {
+    position: fixed !important;
+    bottom: 96px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: calc(100% - 24px) !important;
+    max-width: 390px !important;
+    z-index: 900 !important;
+    background: linear-gradient(to top, rgba(10, 7, 4, 0.96) 75%, rgba(10, 7, 4, 0)) !important;
+    padding-top: 12px !important;
+    padding-bottom: 8px !important;
+    margin: 0 !important;
+  }
+
+  /* Espaço extra no fim da tela para a caixa de NOTÍCIA não ficar atrás dos botões fixos */
+  .terminal-shell {
+    padding-bottom: 240px !important;
+  }
+}

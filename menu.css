@@ -1668,3 +1668,52 @@ button[aria-label*="fechar"],
     padding-top: 68px !important;
   }
 }
+
+/* === LAYOUT COMPACTO MOBILE === */
+@media (max-width: 768px) {
+  /* Reduz espaço entre os blocos principais */
+  .terminal-shell {
+    gap: 10px !important;
+    padding-top: 58px !important;
+    padding-bottom: 215px !important;
+  }
+
+  /* Compacta o card de Cidadão Logado / Saldo */
+  .terminal-shell > section,
+  .terminal-shell > div:not(.terminal-footer) {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* Compacta a caixa NOTÍCIA e tira a sobra embaixo do card */
+  .news-hub {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 230px !important;
+    padding: 12px !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .news-hub-head {
+    padding-bottom: 6px !important;
+    margin-bottom: 6px !important;
+  }
+
+  /* Aproxima Fazendas/Minas/Clareiras do dock e diminui o vão entre eles */
+  .terminal-footer {
+    bottom: 84px !important;
+    padding: 6px 0 4px 0 !important;
+    gap: 8px !important;
+  }
+
+  .grid-fazenda-mina {
+    gap: 8px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .footer-btn {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+}

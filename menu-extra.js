@@ -302,6 +302,13 @@
         </div>
         <span class="bg-badge"></span>
       </div>
+      <div class="bg-option" data-bg="silver" onclick="localStorage.setItem('tme_bg','silver');location.reload();">
+        <div>
+          <strong>Prata &amp; Aço Escovado</strong>
+          <span>Malha quadriculada interativa ao cursor</span>
+        </div>
+        <span class="bg-badge"></span>
+      </div>
     </div>
   `;
   document.body.appendChild(cfgModal);

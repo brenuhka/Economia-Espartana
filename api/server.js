@@ -1639,6 +1639,7 @@ app.use("/api/push", pushModulo.router);
         balance: user.balance,
         role: user.role,
         token: signToken(publicUser(user)),
+        avatar: discordUser.avatar || null,
       }));
       res.redirect(`${frontendUrl}/menu.html#auth=${payload}`);
     } catch (err) {
@@ -1771,6 +1772,7 @@ initDb()
         balance: user.balance,
         role: user.role,
         token: signToken(publicUser(user)),
+        avatar: discordUser.avatar || null,
       }));
       res.redirect(`${frontendUrl}/menu.html#auth=${payload}`);
     } catch (err) {

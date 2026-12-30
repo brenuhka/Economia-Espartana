@@ -1724,3 +1724,25 @@ button[aria-label*="fechar"],
 
 /* Impede que barras, abas e botões sejam esmagados dentro do modal-body */
 .modal-body > * { flex-shrink: 0; }
+
+/* Avatar do usuario no canto superior direito (no lugar do botao ADMIN) */
+.top-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid rgba(214, 162, 76, 0.85);
+  box-shadow: 0 0 10px rgba(214, 162, 76, 0.25);
+  display: block;
+}
+#btn-admin.has-avatar {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

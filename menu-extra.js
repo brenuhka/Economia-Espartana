@@ -620,3 +620,31 @@
 
   syncBgOptions();
 })();
+
+
+// === AVATAR DISCORD NO CANTO SUPERIOR DIREITO ===
+(function injectTopRightAvatar() {
+  function applyAvatar() {
+    const btnAdmin = document.getElementById("btn-admin");
+    if (!btnAdmin) return;
+    let user = null;
+    try {
+      user = JSON.parse(localStorage.getItem("discord_user") || localStorage.getItem("tme_session") || "null");
+    } catch (_) {}
+    if (!user || !user.discord_id) return;
+
+    const url = user.avatar
+      ? `https://cdn.discordapp.com/avatars/${user.discord_id}/${user.avatar}.png?size=128`
+      : `https://cdn.discordapp.com/embed/avatars/0.png`;
+
+    btnAdmin.classList.add("has-avatar");
+    btnAdmin.title = user.username || "Perfil";
+    btnAdmin.style.display = "inline-flex";
+    btnAdmin.innerHTML = `<img class="top-user-avatar" src="${url}" alt="${user.username || "Avatar"}" />`;
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyAvatar);
+  } else {
+    applyAvatar();
+  }
+})();

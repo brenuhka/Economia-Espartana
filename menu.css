@@ -1746,3 +1746,15 @@ button[aria-label*="fechar"],
   align-items: center;
   justify-content: center;
 }
+
+/* Escala 150% no desktop para replicar a proporção de zoom */
+@media (min-width: 1024px) {
+  body {
+    zoom: 1.35;
+  }
+}
+@media (min-width: 1280px) {
+  body {
+    zoom: 1.5;
+  }
+}

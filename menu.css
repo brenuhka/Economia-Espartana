@@ -1788,3 +1788,28 @@ button[aria-label*="fechar"],
     min-height: calc(100vh / 1.35) !important;
   }
 }
+
+/* Bolinha vermelha de nova transferência no sininho */
+#btnInbox {
+  position: relative;
+}
+#btnInbox.has-unread::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff4d4f;
+  border: 1.5px solid #14110d;
+  box-shadow: 0 0 8px rgba(255, 77, 79, 0.85);
+}
+@keyframes tmeBalancePulse {
+  0% { filter: brightness(1); }
+  50% { filter: brightness(1.45); color: #ffe08a; }
+  100% { filter: brightness(1); }
+}
+.balance-pulse {
+  animation: tmeBalancePulse 0.9s ease;
+}

@@ -657,3 +657,105 @@
     applyAvatar();
   }
 })();
+
+
+// === SALDO EM TEMPO REAL + BOLINHA VERMELHA NO SININHO ===
+(function initLiveBalanceAndInboxDot() {
+  const API_BASE = window.API_BASE_URL || "https://tesouro-espartano.onrender.com";
+  const LAST_TX_KEY = "tme_last_seen_tx";
+
+  function getSession() {
+    try {
+      return JSON.parse(localStorage.getItem("tme_session") || localStorage.getItem("discord_user") || "null");
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function formatDp(val) {
+    const num = Number(val) || 0;
+    return "Dρ " + num.toLocaleString("pt-BR", { minimumFractionDigits: num % 1 ? 1 : 0, maximumFractionDigits: 2 });
+  }
+
+  function updateBalanceUI(newBalance) {
+    const nodes = document.querySelectorAll("#user-balance, .balance-value, [data-balance]");
+    nodes.forEach((el) => {
+      const formatted = formatDp(newBalance);
+      if (el.textContent.trim() !== formatted) {
+        el.textContent = formatted;
+        el.classList.remove("balance-pulse");
+        void el.offsetWidth;
+        el.classList.add("balance-pulse");
+      }
+    });
+  }
+
+  let latestTxId = null;
+
+  async function syncAll() {
+    if (document.visibilityState !== "visible") return;
+    const session = getSession();
+    const token = session?.token || localStorage.getItem("tme_token");
+    if (!token) return;
+
+    const headers = { Authorization: "Bearer " + token };
+
+    // 1. Atualiza saldo
+    try {
+      const rMe = await fetch(API_BASE + "/api/me", { headers });
+      if (rMe.ok) {
+        const data = await rMe.json();
+        const bal = data?.balance ?? data?.user?.balance;
+        if (typeof bal === "number") {
+          updateBalanceUI(bal);
+          if (session && session.balance !== bal) {
+            session.balance = bal;
+            localStorage.setItem("tme_session", JSON.stringify(session));
+          }
+        }
+      }
+    } catch (_) {}
+
+    // 2. Verifica transferências novas para o sininho
+    try {
+      const rTx = await fetch(API_BASE + "/api/transactions", { headers });
+      if (rTx.ok) {
+        const raw = await rTx.json();
+        const list = Array.isArray(raw) ? raw : (raw?.transactions || raw?.items || []);
+        const btnInbox = document.getElementById("btnInbox");
+        if (list.length > 0 && btnInbox) {
+          const newest = list[0];
+          const id = String(newest.id ?? newest.created_at ?? "");
+          latestTxId = id;
+          const lastSeen = localStorage.getItem(LAST_TX_KEY);
+          if (lastSeen && lastSeen !== id) {
+            btnInbox.classList.add("has-unread");
+          } else if (!lastSeen) {
+            localStorage.setItem(LAST_TX_KEY, id);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function bindBellClear() {
+    const btnInbox = document.getElementById("btnInbox");
+    if (!btnInbox) return;
+    btnInbox.addEventListener("click", () => {
+      btnInbox.classList.remove("has-unread");
+      if (latestTxId) localStorage.setItem(LAST_TX_KEY, latestTxId);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      bindBellClear();
+      syncAll();
+      setInterval(syncAll, 25000);
+    });
+  } else {
+    bindBellClear();
+    syncAll();
+    setInterval(syncAll, 25000);
+  }
+})();

@@ -1,8 +1,5 @@
-// === CAPTURA LOGIN DISCORD ANTES DE QUALQUER CHECK ===
-(function bootstrapDiscordAuth() {
-  const AUTH_MIGRATION_VERSION = "discord_v1";
-
-  // 1. Se veio do Discord com #auth=..., salva IMEDIATAMENTE antes de qualquer redirect
+// === CAPTURA LOGIN DISCORD ===
+(function captureDiscordAuth() {
   if (window.location.hash && window.location.hash.startsWith("#auth=")) {
     try {
       const raw = decodeURIComponent(window.location.hash.slice(6));
@@ -10,19 +7,9 @@
       if (user && user.discord_id) {
         localStorage.setItem("discord_user", JSON.stringify(user));
         localStorage.setItem("user", JSON.stringify(user));
-        localStorage.setItem("auth_version", AUTH_MIGRATION_VERSION);
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
-        return;
       }
     } catch (_) {}
-  }
-
-  // 2. Expiração única da sessão antiga (só roda se não veio de #auth=)
-  if (localStorage.getItem("auth_version") !== AUTH_MIGRATION_VERSION) {
-    localStorage.clear();
-    sessionStorage.clear();
-    localStorage.setItem("auth_version", AUTH_MIGRATION_VERSION);
-    window.location.replace("index.html");
   }
 })();
 

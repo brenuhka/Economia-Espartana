@@ -5,8 +5,19 @@
       const raw = decodeURIComponent(window.location.hash.slice(6));
       const user = JSON.parse(raw);
       if (user && user.discord_id) {
+        const sessionObj = {
+          id: user.id,
+          discord_id: user.discord_id,
+          username: user.username,
+          user: user.username,
+          balance: user.balance,
+          role: user.role,
+        };
         localStorage.setItem("discord_user", JSON.stringify(user));
         localStorage.setItem("user", JSON.stringify(user));
+        localStorage.setItem("tme_session", JSON.stringify(sessionObj));
+        localStorage.setItem("tme_username", user.username || "");
+        localStorage.setItem("tme_token", user.token || ("discord:" + user.discord_id));
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
       }
     } catch (_) {}

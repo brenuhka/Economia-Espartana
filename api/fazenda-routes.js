@@ -126,7 +126,10 @@ module.exports = function criarRotasFazenda(db) {
       const donoReal = prop ? prop.owner : null;
       const disponivel = prop ? ehDisponivel(donoReal) : false;
       const ehMinha = Boolean(
-        prop && user && String(donoReal || '').toLowerCase() === String(user.username).toLowerCase()
+        prop && user && (
+          (prop.owner_id !== null && prop.owner_id !== undefined && Number(prop.owner_id) === Number(user.id)) ||
+          ((prop.owner_id === null || prop.owner_id === undefined) && String(donoReal || '').toLowerCase() === String(user.username).toLowerCase())
+        )
       );
       const precoReal = prop ? Number(prop.price || prop.base_price || 0) : null;
 

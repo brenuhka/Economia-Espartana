@@ -1717,3 +1717,21 @@ button[aria-label*="fechar"],
     padding-bottom: 10px !important;
   }
 }
+
+/* === FIX TOPO CORTADO === */
+@media (max-width: 768px) {
+  html,
+  body,
+  .terminal-shell {
+    justify-content: flex-start !important;
+    align-items: center !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow-y: auto !important;
+  }
+
+  .terminal-shell {
+    margin-top: 0 !important;
+    padding-top: 64px !important;
+  }
+}

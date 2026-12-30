@@ -355,9 +355,10 @@ app.get('/api/inventory', authMiddleware, async (req, res) => {
   try {
     const [properties, items] = await Promise.all([
       queryAll(
-        `SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount
-         FROM properties
-         WHERE LOWER(owner) = LOWER(?)
+        `SELECT p.id, p.name, p.category, p.location, COALESCE(u.username, p.owner) AS owner, p.owner_id, p.price_or_rent, p.yield_or_detail, p.weekly_amount
+         FROM properties p
+         LEFT JOIN users u ON u.id = p.owner_id
+         WHERE p.owner_id = ? OR (p.owner_id IS NULL AND LOWER(p.owner) = LOWER(?))
          ORDER BY category ASC, id ASC`,
         [req.user.username]
       ),
@@ -668,7 +669,7 @@ async function handleBuyMural(req, res) {
         }
 
         const propUpd = await tx.execute({
-          sql: 'UPDATE properties SET owner = ? WHERE id = ? AND LOWER(owner) = LOWER(?)',
+          sql: 'UPDATE properties SET owner = ?, owner_id = ? WHERE id = ? AND (owner_id = ? OR LOWER(owner) = LOWER(?))',
           args: [buyer.username, prop.id, seller.username],
         });
         if (propUpd.rowsAffected !== 1) {
@@ -1037,12 +1038,12 @@ app.get('/api/properties', authMiddleware, async (req, res) => {
         return res.status(400).json({ error: 'Categoria inválida. Use casa, fazenda ou lote.' });
       }
       rows = await queryAll(
-        'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount FROM properties WHERE category = ? ORDER BY id ASC',
+        'SELECT p.id, p.name, p.category, p.location, COALESCE(u.username, p.owner) AS owner, p.owner_id, p.price_or_rent, p.yield_or_detail, p.weekly_amount FROM properties p LEFT JOIN users u ON u.id = p.owner_id WHERE p.category = ? ORDER BY p.id ASC',
         [category]
       );
     } else {
       rows = await queryAll(
-        'SELECT id, name, category, location, owner, price_or_rent, yield_or_detail, weekly_amount FROM properties ORDER BY category ASC, id ASC'
+        'SELECT p.id, p.name, p.category, p.location, COALESCE(u.username, p.owner) AS owner, p.owner_id, p.price_or_rent, p.yield_or_detail, p.weekly_amount FROM properties p LEFT JOIN users u ON u.id = p.owner_id ORDER BY p.category ASC, p.id ASC'
       );
     }
     return res.json({ ...CURRENCY_META, properties: rows });
@@ -1092,8 +1093,8 @@ async function executePropertyPurchase(buyerId, propertyId) {
     if (debit.rowsAffected !== 1) throw httpError(400, 'Saldo insuficiente em dracmas-reais (Dρ).');
 
     const claim = await tx.execute({
-      sql: 'UPDATE properties SET owner = ? WHERE id = ? AND owner = ?',
-      args: [buyer.username, property.id, property.owner],
+      sql: 'UPDATE properties SET owner = ?, owner_id = ? WHERE id = ? AND owner = ?',
+      args: [buyer.username, buyer.id, property.id, property.owner],
     });
     if (claim.rowsAffected !== 1) throw httpError(409, 'Propriedade não está mais disponível.');
 

@@ -3,8 +3,6 @@
 
   const canvas = document.getElementById('bg-canvas');
   if (!canvas) return;
-  const temaBg = localStorage.getItem('tme_bg') || 'classic';
-  if (temaBg !== 'silver') return;
   const ctx = canvas.getContext('2d');
 
   let w = 0;
